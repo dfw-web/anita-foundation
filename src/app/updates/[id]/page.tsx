@@ -124,14 +124,14 @@ function PictureGroup({
                 href={imageUrl(img.path)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="relative block aspect-square overflow-hidden rounded-2xl bg-sky/10"
+                className="relative block aspect-[4/5] overflow-hidden rounded-2xl bg-sky/10"
               >
                 <Image
                   src={imageUrl(img.path)}
                   alt={alt(i)}
                   fill
                   sizes="(min-width: 768px) 240px, 50vw"
-                  className="object-cover transition-transform hover:scale-105"
+                  className="object-contain"
                   preload={first && i < 2}
                   loading={first && i < 2 ? undefined : "lazy"}
                 />
