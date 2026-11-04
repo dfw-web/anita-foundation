@@ -45,7 +45,7 @@ export const ORGANOGRAM = {
 };
 
 export const WHAT_WE_DO_INTRO = [
-  "Anita Puzenyui Foundation is a non-profit organisation that provides healthcare and charity to people in different locations. As a Christ-centred organisation, we reach out to widows, orphans, the elderly and the less privileged in our communities.",
+  "Anita Puzenyui Foundation is a non-profit organisation that provides healthcare and charity to people in different locations. As a Christ-centred organisation, we reach out to widows, orphans, the elderly and the less privileged in communities.",
   "We also rehabilitate abused and vulnerable girls and women, and we hold full medical outreaches in our local communities twice a year.",
 ];
 

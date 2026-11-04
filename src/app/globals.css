@@ -131,3 +131,93 @@ h4 {
 .prose-site p + p {
   margin-top: 1rem;
 }
+
+/* Organogram (About Us): boxes joined by sky blue lines.
+   Mobile: an indented vertical tree. From 768px: Directors side by side,
+   with the HODs hanging only from Director, Medical Services. */
+.org {
+  --line: 3px;
+  --rail: 1.5rem; /* where the vertical line runs, from the left */
+  --tick: 1.5rem; /* length of the short line into each box */
+  --gap: 0.75rem; /* space between boxes */
+  --mid: 2rem; /* half the box height (boxes are at least 4rem tall) */
+}
+.org-v {
+  width: var(--line);
+  height: 1.75rem;
+  background: var(--color-sky);
+  margin-left: calc(var(--rail) - var(--line) / 2);
+}
+.org-children {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0 calc(var(--rail) - var(--line) / 2);
+}
+.org-children > li {
+  position: relative;
+  padding: var(--gap) 0 0 var(--tick);
+}
+.org-children > li::before,
+.org-children > li::after {
+  content: "";
+  position: absolute;
+  background: var(--color-sky);
+}
+/* vertical rail */
+.org-children > li::before {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--line);
+}
+.org-children > li:last-child::before {
+  bottom: auto;
+  height: calc(var(--gap) + var(--mid));
+}
+/* short line into the box */
+.org-children > li::after {
+  left: 0;
+  top: calc(var(--gap) + var(--mid) - var(--line) / 2);
+  width: var(--tick);
+  height: var(--line);
+}
+
+@media (min-width: 768px) {
+  .org-top {
+    max-width: 20rem;
+    margin-inline: auto;
+  }
+  .org-v {
+    margin-inline: auto;
+  }
+  .org-directors {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-left: 0;
+  }
+  .org-directors > li {
+    padding: 1.75rem 0.5rem 0;
+  }
+  /* drop line from the bar down to each Director */
+  .org-directors > li::before,
+  .org-directors > li:last-child::before {
+    left: calc(50% - var(--line) / 2);
+    top: 0;
+    bottom: auto;
+    height: 1.75rem;
+  }
+  /* horizontal bar joining the three Directors */
+  .org-directors > li::after {
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+  .org-directors > li:first-child::after {
+    left: 50%;
+    width: 50%;
+  }
+  .org-directors > li:last-child::after {
+    left: 0;
+    width: calc(50% + var(--line) / 2);
+  }
+}
