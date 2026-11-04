@@ -51,7 +51,7 @@ export function Footer() {
         </ul>
       </div>
       <div className="border-t-2 border-white/60">
-        <p className="mx-auto max-w-6xl px-4 pb-24 pt-5 sm:px-6 sm:pb-5 sm:pr-28">© {SITE_NAME}</p>
+        <p className="mx-auto max-w-6xl px-4 py-5 sm:px-6">© {SITE_NAME}</p>
       </div>
     </footer>
   );

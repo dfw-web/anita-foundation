@@ -3,7 +3,6 @@ import { Montserrat, Open_Sans } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { MotionInit } from "@/components/MotionInit";
-import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
 import "./globals.css";
 
@@ -62,7 +61,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <Footer />
-        <WhatsAppButton />
         <MotionInit />
       </body>
     </html>

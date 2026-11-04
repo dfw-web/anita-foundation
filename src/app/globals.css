@@ -420,40 +420,6 @@ h4 {
   opacity: 0.22;
 }
 
-/* WhatsApp button: one soft pulse after the page loads, then still */
-@keyframes soft-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scale(1.07);
-  }
-}
-@keyframes soft-ring {
-  from {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-}
-.wa-pulse {
-  animation: soft-pulse 900ms ease-out 1200ms 1 both;
-}
-.wa-pulse::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: 9999px;
-  border: 3px solid var(--color-sky);
-  opacity: 0;
-  animation: soft-ring 1100ms ease-out 1200ms 1 both;
-  pointer-events: none;
-}
-
 /* Reduced motion: no movement at all, everything shown instantly */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -471,8 +437,5 @@ h4 {
   .is-scrolled .header-inner,
   .is-scrolled .header-logo {
     transform: none !important;
-  }
-  .wa-pulse::after {
-    display: none;
   }
 }
