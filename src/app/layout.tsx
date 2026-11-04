@@ -1,0 +1,62 @@
+import type { Metadata, Viewport } from "next";
+import { Montserrat, Open_Sans } from "next/font/google";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
+import "./globals.css";
+
+const montserrat = Montserrat({
+  variable: "--font-montserrat",
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  display: "swap",
+});
+
+const openSans = Open_Sans({
+  variable: "--font-open-sans",
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} | ${TAGLINE}`,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: `${SITE_NAME}, Makurdi, Benue State. ${TAGLINE}`,
+  applicationName: SITE_NAME,
+  icons: { icon: "/anita-logo.svg" },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_GB",
+    images: [{ url: "/anita-logo.svg" }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#2B9CD8",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html
+      lang="en-GB"
+      className={`${montserrat.variable} ${openSans.variable} antialiased`}
+    >
+      <body className="flex min-h-screen flex-col">
+        <Header />
+        <main id="main" className="flex-1">
+          {children}
+        </main>
+        <Footer />
+        <WhatsAppButton />
+      </body>
+    </html>
+  );
+}

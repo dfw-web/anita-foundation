@@ -1,0 +1,160 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { browserClient } from "@/lib/supabase-browser";
+import { imageUrl } from "@/lib/supabase-env";
+import { BUCKET, type Post } from "@/lib/types";
+import { refreshSite } from "./refresh";
+
+const SELECT =
+  "id, title, published, created_at, images:post_images(id, path, caption, width, height, position)";
+
+export function MyPosts({
+  onEdit,
+  onNotice,
+}: {
+  onEdit: (post: Post) => void;
+  onNotice: (msg: string) => void;
+}) {
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const { data, error } = await browserClient()
+      .from("posts")
+      .select(SELECT)
+      .order("created_at", { ascending: false });
+    if (error) {
+      setError("We could not load your posts. Please refresh the page.");
+      return;
+    }
+    setPosts(
+      (data as unknown as Post[]).map((p) => ({
+        ...p,
+        images: [...p.images].sort((a, b) => a.position - b.position),
+      })),
+    );
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
+    load();
+  }, [load]);
+
+  async function setPublished(post: Post, published: boolean) {
+    setBusyId(post.id);
+    const { error } = await browserClient()
+      .from("posts")
+      .update({ published })
+      .eq("id", post.id);
+    setBusyId(null);
+    if (error) {
+      onNotice("Something went wrong. Please try again.");
+      return;
+    }
+    await refreshSite();
+    onNotice(
+      published
+        ? `"${post.title}" is on the website again.`
+        : `"${post.title}" is now hidden from the website. You can publish it again at any time.`,
+    );
+    load();
+  }
+
+  async function remove(post: Post) {
+    const ok = window.confirm(
+      `Delete "${post.title}" for ever? This removes the post and its pictures and cannot be undone.`,
+    );
+    if (!ok) return;
+    setBusyId(post.id);
+    const supabase = browserClient();
+    const paths = post.images.map((i) => i.path);
+    const { error } = await supabase.from("posts").delete().eq("id", post.id);
+    if (!error && paths.length) {
+      await supabase.storage.from(BUCKET).remove(paths);
+    }
+    setBusyId(null);
+    if (error) {
+      onNotice("Something went wrong. The post was not deleted. Please try again.");
+      return;
+    }
+    await refreshSite();
+    onNotice(`"${post.title}" has been deleted.`);
+    load();
+  }
+
+  if (error) return <p role="alert" className="text-lg font-bold">{error}</p>;
+  if (!posts) return <p role="status" className="text-lg">Loading your posts…</p>;
+  if (posts.length === 0) {
+    return <p className="text-lg">There are no posts yet. Press “Add Post” to make one.</p>;
+  }
+
+  return (
+    <ul className="space-y-5">
+      {posts.map((post) => {
+        const cover = post.images[0];
+        const busy = busyId === post.id;
+        return (
+          <li key={post.id} className="rounded-3xl border-2 border-sky/40 p-5">
+            <div className="flex gap-4">
+              {cover && (
+                // Small staff-only thumbnail: a plain img keeps the dashboard light.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={imageUrl(cover.path)}
+                  alt={cover.caption || post.title}
+                  width={96}
+                  height={96}
+                  loading="lazy"
+                  className="h-24 w-24 shrink-0 rounded-2xl object-cover"
+                />
+              )}
+              <div className="min-w-0">
+                <h2 className="break-words text-xl">{post.title}</h2>
+                <p className="mt-1">
+                  {new Date(post.created_at).toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
+                  {" · "}
+                  {post.images.length} {post.images.length === 1 ? "picture" : "pictures"}
+                </p>
+                <p className="mt-1 font-bold">
+                  {post.published ? "On the website" : "Hidden (not published)"}
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() => onEdit(post)}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled={busy}
+                onClick={() => setPublished(post, !post.published)}
+              >
+                {post.published ? "Unpublish" : "Publish again"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled={busy}
+                onClick={() => remove(post)}
+              >
+                Delete
+              </button>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

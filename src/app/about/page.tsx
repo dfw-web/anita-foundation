@@ -1,0 +1,57 @@
+import type { Metadata } from "next";
+import { Organogram } from "@/components/Organogram";
+import { ScriptureQuote } from "@/components/ScriptureQuote";
+import { PageHero, Section } from "@/components/Section";
+import { CORE_VALUES, MISSION, PILLARS_INTRO, VISION, WHO_WE_ARE } from "@/lib/content";
+
+export const metadata: Metadata = {
+  title: "About Us",
+  description:
+    "Anita Puzenyui Foundation is a non-profit legal entity founded in 2014 by Rev. Dr. (Mrs.) Anita Israel Ango, with its head office in Makurdi, Benue State.",
+  alternates: { canonical: "/about" },
+};
+
+export default function AboutPage() {
+  return (
+    <>
+      <PageHero title="About Us" />
+
+      <Section title="Who we are" id="who-we-are">
+        <p className="max-w-3xl text-lg">{WHO_WE_ARE}</p>
+      </Section>
+
+      <Section sky>
+        <div className="grid gap-10 md:grid-cols-2">
+          <div>
+            <h2 className="text-[1.75rem] sm:text-3xl">Vision</h2>
+            <p className="mt-4">{VISION}</p>
+          </div>
+          <div>
+            <h2 className="text-[1.75rem] sm:text-3xl">Mission</h2>
+            <p className="mt-4">{MISSION}</p>
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Core values" id="core-values">
+        <ul className="grid gap-5 md:grid-cols-3">
+          {CORE_VALUES.map((v) => (
+            <li key={v.name} className="rounded-3xl border-2 border-sky/30 p-6 sm:p-7">
+              <h3 className="text-xl">{v.name}</h3>
+              <p className="mt-2">{v.text}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="Our pillars" id="pillars" sky>
+        <p className="mb-8">{PILLARS_INTRO}</p>
+        <ScriptureQuote />
+      </Section>
+
+      <Section title="Organogram" id="organogram">
+        <Organogram />
+      </Section>
+    </>
+  );
+}

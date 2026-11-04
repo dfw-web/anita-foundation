@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+/*
+  Brand: sky blue and white only.
+  - sky (#2B9CD8): buttons, headings, icons, section backgrounds, header, footer
+  - sky-ink (#1675B5): small body text on white (4.9:1 contrast)
+  - white (#FFFFFF): page backgrounds and text on sky blue
+  White text on #2B9CD8 is 3.1:1, which only meets WCAG for large text, so
+  every piece of text on a sky background is bold and at least 19px
+  (the .on-sky rule below enforces this).
+*/
+@theme {
+  --color-sky: #2b9cd8;
+  --color-sky-ink: #1675b5;
+  --color-white: #ffffff;
+  --font-heading: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-open-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background: var(--color-white);
+  color: var(--color-sky-ink);
+  font-family: var(--font-sans);
+  line-height: 1.65;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+  color: var(--color-sky);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* Visible focus outlines everywhere */
+:focus-visible {
+  outline: 3px solid var(--color-sky-ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Sky blue blocks: white, large, bold text so it stays readable */
+.on-sky {
+  background: var(--color-sky);
+  color: var(--color-white);
+  font-weight: 700;
+  font-size: 1.1875rem; /* 19px */
+}
+.on-sky h1,
+.on-sky h2,
+.on-sky h3,
+.on-sky h4,
+.on-sky a:not(.btn),
+.on-sky p,
+.on-sky li,
+.on-sky blockquote,
+.on-sky cite {
+  color: var(--color-white);
+}
+.on-sky :focus-visible {
+  outline-color: var(--color-white);
+}
+
+/* Primary button: sky blue with white, large, bold text */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 9999px;
+  background: var(--color-sky);
+  color: var(--color-white);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.1875rem;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  border: 2px solid var(--color-sky);
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+.btn:hover {
+  background: var(--color-sky-ink);
+  border-color: var(--color-sky-ink);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Secondary button: white with sky-ink text and border */
+.btn-outline {
+  background: var(--color-white);
+  color: var(--color-sky-ink);
+  border-color: var(--color-sky-ink);
+}
+.btn-outline:hover {
+  background: var(--color-sky-ink);
+  color: var(--color-white);
+}
+
+/* White button for use on sky blue backgrounds */
+.btn-white {
+  background: var(--color-white);
+  color: var(--color-sky-ink);
+  border-color: var(--color-white);
+}
+.btn-white:hover {
+  background: var(--color-sky-ink);
+  color: var(--color-white);
+  border-color: var(--color-white);
+}
+
+.prose-site p + p {
+  margin-top: 1rem;
+}
+
+/* Expandable sections (Partner With Us) */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] .chevron {
+  transform: rotate(180deg);
+}
