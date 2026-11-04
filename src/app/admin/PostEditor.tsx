@@ -1,21 +1,20 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formalDate } from "@/lib/dates";
-import { resizeImage } from "@/lib/resize-image";
+import { ACCEPTED_PICTURES, resizeImage } from "@/lib/resize-image";
 import { browserClient } from "@/lib/supabase-browser";
 import { imageUrl } from "@/lib/supabase-env";
 import { BUCKET, type Post } from "@/lib/types";
 import { refreshSite } from "./refresh";
 import { inputClass } from "./ui";
 
-type Item =
+type Pic =
   | {
       kind: "existing";
       key: string;
       id: string;
       path: string;
-      caption: string;
       width: number;
       height: number;
       preview: string;
@@ -25,13 +24,40 @@ type Item =
       key: string;
       blob: Blob;
       extension: string;
-      caption: string;
       width: number;
       height: number;
       preview: string;
     };
 
-const MAX_PICTURES = 20;
+type Group = {
+  key: string;
+  /** Set when the group is already saved in the database. */
+  id?: string;
+  caption: string;
+  pics: Pic[];
+};
+
+const MAX_PICTURES = 40;
+const NEW_GROUP = "__new__";
+
+function groupsFromPost(post?: Post): Group[] {
+  return (
+    post?.groups.map((g) => ({
+      key: g.id,
+      id: g.id,
+      caption: g.caption,
+      pics: g.images.map((i) => ({
+        kind: "existing" as const,
+        key: i.id,
+        id: i.id,
+        path: i.path,
+        width: i.width,
+        height: i.height,
+        preview: imageUrl(i.path),
+      })),
+    })) ?? []
+  );
+}
 
 export function PostEditor({
   post,
@@ -46,53 +72,51 @@ export function PostEditor({
   const [title, setTitle] = useState(post?.title ?? "");
   const [about, setAbout] = useState(post?.about ?? "");
   const [eventDate, setEventDate] = useState(post?.event_date ?? "");
-  const [items, setItems] = useState<Item[]>(
-    () =>
-      post?.images.map((i) => ({
-        kind: "existing" as const,
-        key: i.id,
-        id: i.id,
-        path: i.path,
-        caption: i.caption,
-        width: i.width,
-        height: i.height,
-        preview: imageUrl(i.path),
-      })) ?? [],
-  );
-  const [preparing, setPreparing] = useState(false);
+  const [groups, setGroups] = useState<Group[]>(() => groupsFromPost(post));
+  const [preparing, setPreparing] = useState("");
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
-  const fileId = useId();
-  const busy = preparing || Boolean(progress);
+  const addTarget = useRef<string>(NEW_GROUP);
+  const busy = Boolean(preparing || progress);
+  const totalPictures = groups.reduce((n, g) => n + g.pics.length, 0);
+  const full = totalPictures >= MAX_PICTURES;
 
   // Free the memory used by picture previews when leaving the page.
-  const itemsRef = useRef(items);
+  const groupsRef = useRef(groups);
   useEffect(() => {
-    itemsRef.current = items;
-  }, [items]);
+    groupsRef.current = groups;
+  }, [groups]);
   useEffect(
     () => () =>
-      itemsRef.current.forEach(
-        (i) => i.kind === "new" && URL.revokeObjectURL(i.preview),
+      groupsRef.current.forEach((g) =>
+        g.pics.forEach((p) => p.kind === "new" && URL.revokeObjectURL(p.preview)),
       ),
     [],
   );
 
+  function pickPictures(target: string) {
+    addTarget.current = target;
+    fileInput.current?.click();
+  }
+
   async function addFiles(files: FileList | null) {
     if (!files?.length) return;
+    const target = addTarget.current;
     setError("");
-    const room = MAX_PICTURES - items.length;
+    const room = MAX_PICTURES - totalPictures;
     const chosen = Array.from(files).slice(0, Math.max(0, room));
+    const notes: string[] = [];
     if (files.length > room) {
-      setError(`You can add up to ${MAX_PICTURES} pictures to one post.`);
+      notes.push(`One post can have up to ${MAX_PICTURES} pictures.`);
     }
-    setPreparing(true);
-    const added: Item[] = [];
+
+    const added: Pic[] = [];
     let failed = 0;
-    for (const file of chosen) {
+    for (let n = 0; n < chosen.length; n++) {
+      setPreparing(`Preparing picture ${n + 1} of ${chosen.length}…`);
       try {
-        const r = await resizeImage(file);
+        const r = await resizeImage(chosen[n]);
         added.push({
           kind: "new",
           key: crypto.randomUUID(),
@@ -100,42 +124,68 @@ export function PostEditor({
           extension: r.extension,
           width: r.width,
           height: r.height,
-          caption: "",
           preview: URL.createObjectURL(r.blob),
         });
-      } catch {
+      } catch (e) {
+        console.error("Could not prepare picture", chosen[n].name, e);
         failed++;
       }
     }
-    setItems((prev) => [...prev, ...added]);
-    setPreparing(false);
-    if (failed) {
-      setError(
-        `${failed === 1 ? "One picture" : `${failed} pictures`} could not be used. Please choose JPEG or PNG photos.`,
+    if (fileInput.current) fileInput.current.value = "";
+    setPreparing("");
+
+    if (added.length) {
+      setGroups((prev) =>
+        target === NEW_GROUP || !prev.some((g) => g.key === target)
+          ? [...prev, { key: crypto.randomUUID(), caption: "", pics: added }]
+          : prev.map((g) =>
+              g.key === target ? { ...g, pics: [...g.pics, ...added] } : g,
+            ),
       );
     }
-    if (fileInput.current) fileInput.current.value = "";
+    if (failed) {
+      notes.push(
+        `${failed === 1 ? "One picture" : `${failed} pictures`} could not be opened. The file may be damaged or not a picture. Please try another one.`,
+      );
+    }
+    if (notes.length) setError(notes.join(" "));
   }
 
   function setCaption(key: string, caption: string) {
-    setItems((prev) => prev.map((i) => (i.key === key ? { ...i, caption } : i)));
+    setGroups((prev) => prev.map((g) => (g.key === key ? { ...g, caption } : g)));
   }
 
-  function move(index: number, by: -1 | 1) {
-    setItems((prev) => {
+  function moveGroup(index: number, by: -1 | 1) {
+    setGroups((prev) => {
       const next = [...prev];
-      const [it] = next.splice(index, 1);
-      next.splice(index + by, 0, it);
+      const [g] = next.splice(index, 1);
+      next.splice(index + by, 0, g);
       return next;
     });
   }
 
-  function removeItem(key: string) {
-    setItems((prev) => {
-      const it = prev.find((i) => i.key === key);
-      if (it?.kind === "new") URL.revokeObjectURL(it.preview);
-      return prev.filter((i) => i.key !== key);
-    });
+  function removeGroup(key: string, number: number) {
+    const group = groups.find((g) => g.key === key);
+    if (
+      group &&
+      group.pics.length > 0 &&
+      !window.confirm(`Remove group ${number} and its ${group.pics.length} picture(s)?`)
+    ) {
+      return;
+    }
+    group?.pics.forEach((p) => p.kind === "new" && URL.revokeObjectURL(p.preview));
+    setGroups((prev) => prev.filter((g) => g.key !== key));
+  }
+
+  function removePic(groupKey: string, picKey: string) {
+    setGroups((prev) =>
+      prev.map((g) => {
+        if (g.key !== groupKey) return g;
+        const pic = g.pics.find((p) => p.key === picKey);
+        if (pic?.kind === "new") URL.revokeObjectURL(pic.preview);
+        return { ...g, pics: g.pics.filter((p) => p.key !== picKey) };
+      }),
+    );
   }
 
   async function onSubmit(e: FormEvent) {
@@ -146,7 +196,15 @@ export function PostEditor({
       setError("Please write a title.");
       return;
     }
-    if (items.length === 0) {
+    const emptyWithWords = groups.findIndex((g) => g.pics.length === 0 && g.caption.trim());
+    if (emptyWithWords >= 0) {
+      setError(
+        `Group ${emptyWithWords + 1} has words but no pictures. Add pictures to it or remove the group.`,
+      );
+      return;
+    }
+    const finalGroups = groups.filter((g) => g.pics.length > 0);
+    if (finalGroups.length === 0) {
       setError("Please add at least one picture.");
       return;
     }
@@ -160,17 +218,15 @@ export function PostEditor({
     const supabase = browserClient();
     const uploaded: string[] = [];
     let createdId: string | null = null;
+    let rowsSaved = false;
 
     try {
-      // 1. Create the post (hidden until everything is uploaded) or update its title.
+      // 1. Create the post (hidden until everything is uploaded) or update it.
       let postId: string;
       if (post) {
         postId = post.id;
         setProgress("Saving…");
-        const { error } = await supabase
-          .from("posts")
-          .update(fields)
-          .eq("id", postId);
+        const { error } = await supabase.from("posts").update(fields).eq("id", postId);
         if (error) throw error;
       } else {
         setProgress("Starting…");
@@ -184,73 +240,104 @@ export function PostEditor({
         createdId = postId;
       }
 
-      // 2. Upload new pictures.
-      const newItems = items.filter((i) => i.kind === "new");
-      const newPaths = new Map<string, string>();
-      for (let n = 0; n < newItems.length; n++) {
-        const it = newItems[n];
-        if (it.kind !== "new") continue;
-        setProgress(`Uploading picture ${n + 1} of ${newItems.length}…`);
-        const path = `${postId}/${crypto.randomUUID()}.${it.extension}`;
-        const { error } = await supabase.storage.from(BUCKET).upload(path, it.blob, {
-          contentType: it.blob.type,
+      // 2. Upload the new pictures.
+      const newPics = finalGroups.flatMap((g) => g.pics.filter((p) => p.kind === "new"));
+      const pathOf = new Map<string, string>();
+      for (let n = 0; n < newPics.length; n++) {
+        const pic = newPics[n];
+        if (pic.kind !== "new") continue;
+        setProgress(`Uploading picture ${n + 1} of ${newPics.length}…`);
+        const path = `${postId}/${crypto.randomUUID()}.${pic.extension}`;
+        const { error } = await supabase.storage.from(BUCKET).upload(path, pic.blob, {
+          contentType: pic.blob.type,
           cacheControl: "31536000",
           upsert: false,
         });
         if (error) throw error;
         uploaded.push(path);
-        newPaths.set(it.key, path);
+        pathOf.set(pic.key, path);
       }
 
       setProgress("Saving…");
 
-      // 3. Remove pictures that were taken out while editing.
+      // 3. When editing: take out groups and pictures that were removed.
       if (post) {
-        const keptIds = new Set(
-          items.filter((i) => i.kind === "existing").map((i) => i.key),
+        const keptGroupIds = new Set(finalGroups.flatMap((g) => (g.id ? [g.id] : [])));
+        const keptPicIds = new Set(
+          finalGroups.flatMap((g) => g.pics.flatMap((p) => (p.kind === "existing" ? [p.id] : []))),
         );
-        const removed = post.images.filter((i) => !keptIds.has(i.id));
-        if (removed.length) {
+        const removedGroups = post.groups.filter((g) => !keptGroupIds.has(g.id));
+        const removedPics = post.groups
+          .flatMap((g) => g.images)
+          .filter((i) => !keptPicIds.has(i.id));
+
+        if (removedPics.length) {
           const { error } = await supabase
             .from("post_images")
             .delete()
-            .in(
-              "id",
-              removed.map((r) => r.id),
-            );
+            .in("id", removedPics.map((i) => i.id));
           if (error) throw error;
-          await supabase.storage.from(BUCKET).remove(removed.map((r) => r.path));
         }
-        // Update words and order of the pictures that stay.
-        for (const [position, it] of items.entries()) {
-          if (it.kind !== "existing") continue;
+        if (removedGroups.length) {
           const { error } = await supabase
-            .from("post_images")
-            .update({ caption: it.caption.trim(), position })
-            .eq("id", it.id);
+            .from("post_groups")
+            .delete()
+            .in("id", removedGroups.map((g) => g.id));
+          if (error) throw error;
+        }
+        if (removedPics.length) {
+          await supabase.storage.from(BUCKET).remove(removedPics.map((i) => i.path));
+        }
+      }
+
+      // 4. Save groups (words and order), then pictures (order).
+      const groupIds = new Map<string, string>();
+      for (const [position, g] of finalGroups.entries()) {
+        if (g.id) {
+          groupIds.set(g.key, g.id);
+          const { error } = await supabase
+            .from("post_groups")
+            .update({ caption: g.caption.trim(), position })
+            .eq("id", g.id);
+          if (error) throw error;
+        } else {
+          const id = crypto.randomUUID();
+          groupIds.set(g.key, id);
+          const { error } = await supabase
+            .from("post_groups")
+            .insert({ id, post_id: postId, caption: g.caption.trim(), position });
           if (error) throw error;
         }
       }
 
-      // 4. Save the new pictures with their words.
-      const rows = items.flatMap((it, position) =>
-        it.kind === "new"
-          ? [
-              {
-                post_id: postId,
-                path: newPaths.get(it.key)!,
-                caption: it.caption.trim(),
-                width: it.width,
-                height: it.height,
-                position,
-              },
-            ]
-          : [],
-      );
-      if (rows.length) {
-        const { error } = await supabase.from("post_images").insert(rows);
+      const newRows = [];
+      for (const g of finalGroups) {
+        const groupId = groupIds.get(g.key)!;
+        for (const [position, p] of g.pics.entries()) {
+          if (p.kind === "existing") {
+            const { error } = await supabase
+              .from("post_images")
+              .update({ position, group_id: groupId })
+              .eq("id", p.id);
+            if (error) throw error;
+          } else {
+            newRows.push({
+              post_id: postId,
+              group_id: groupId,
+              path: pathOf.get(p.key)!,
+              caption: "",
+              width: p.width,
+              height: p.height,
+              position,
+            });
+          }
+        }
+      }
+      if (newRows.length) {
+        const { error } = await supabase.from("post_images").insert(newRows);
         if (error) throw error;
       }
+      rowsSaved = true;
 
       // 5. Put a new post on the website.
       if (!post) {
@@ -262,7 +349,9 @@ export function PostEditor({
       }
 
       await refreshSite();
-      items.forEach((i) => i.kind === "new" && URL.revokeObjectURL(i.preview));
+      groups.forEach((g) =>
+        g.pics.forEach((p) => p.kind === "new" && URL.revokeObjectURL(p.preview)),
+      );
       setProgress("");
       onDone(
         post
@@ -271,10 +360,12 @@ export function PostEditor({
       );
     } catch (err) {
       console.error(err);
-      // Tidy up a half-made new post so nothing broken is left behind.
+      // Tidy up so nothing half-made is left behind.
       if (createdId) {
         if (uploaded.length) await supabase.storage.from(BUCKET).remove(uploaded);
         await supabase.from("posts").delete().eq("id", createdId);
+      } else if (!rowsSaved && uploaded.length) {
+        await supabase.storage.from(BUCKET).remove(uploaded);
       }
       setProgress("");
       setError(
@@ -356,60 +447,98 @@ export function PostEditor({
       <div>
         <p className="text-lg font-bold">Pictures</p>
         <p className="mt-1">
-          Add one or more pictures. Write a few words under each one: they are
-          shown on the website and read out by screen readers.
+          Press “Add pictures” and choose one picture, or several at once.
+          Pictures chosen together form a group, and the words you write go
+          under the whole group. One picture on its own is fine. You can add
+          more groups if you like. Any picture type works, including iPhone
+          photos.
         </p>
 
-        {items.length > 0 && (
+        {groups.length > 0 && (
           <ol className="mt-5 space-y-6">
-            {items.map((it, index) => (
-              <li key={it.key} className="rounded-3xl border-2 border-sky/40 p-4">
-                {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
-                <img
-                  src={it.preview}
-                  alt=""
-                  width={it.width}
-                  height={it.height}
-                  className="h-auto max-h-80 w-full rounded-2xl object-contain"
-                />
-                <label
-                  htmlFor={`caption-${it.key}`}
-                  className="mt-4 block text-lg font-bold"
+            {groups.map((g, index) => (
+              <li key={g.key} className="rounded-3xl border-2 border-sky/40 p-4 sm:p-5">
+                <h3 className="text-xl">
+                  Group {index + 1}{" "}
+                  <span className="font-sans text-base font-normal text-sky-ink">
+                    ({g.pics.length} {g.pics.length === 1 ? "picture" : "pictures"})
+                  </span>
+                </h3>
+
+                {g.pics.length > 0 ? (
+                  <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {g.pics.map((p, i) => (
+                      <li key={p.key}>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
+                        <img
+                          src={p.preview}
+                          alt={`Picture ${i + 1} of group ${index + 1}`}
+                          className="aspect-square w-full rounded-2xl bg-sky/10 object-cover"
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-outline mt-2 min-h-11 w-full px-3 py-2 text-base"
+                          disabled={busy}
+                          onClick={() => removePic(g.key, p.key)}
+                          aria-label={`Remove picture ${i + 1} from group ${index + 1}`}
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3">This group has no pictures yet.</p>
+                )}
+
+                <button
+                  type="button"
+                  className="btn btn-outline mt-4 w-full"
+                  disabled={busy || full}
+                  onClick={() => pickPictures(g.key)}
                 >
-                  Words under picture {index + 1}
+                  Add more pictures to this group
+                </button>
+
+                <label
+                  htmlFor={`caption-${g.key}`}
+                  className="mt-5 block text-lg font-bold"
+                >
+                  Words under these pictures
                 </label>
                 <textarea
-                  id={`caption-${it.key}`}
-                  value={it.caption}
+                  id={`caption-${g.key}`}
+                  value={g.caption}
                   rows={3}
-                  maxLength={2000}
-                  onChange={(e) => setCaption(it.key, e.target.value)}
+                  maxLength={5000}
+                  onChange={(e) => setCaption(g.key, e.target.value)}
                   className={inputClass}
                 />
+
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <button
                     type="button"
                     className="btn btn-outline"
                     disabled={busy || index === 0}
-                    onClick={() => move(index, -1)}
+                    onClick={() => moveGroup(index, -1)}
                   >
-                    Move up
+                    Move group up
                   </button>
                   <button
                     type="button"
                     className="btn btn-outline"
-                    disabled={busy || index === items.length - 1}
-                    onClick={() => move(index, 1)}
+                    disabled={busy || index === groups.length - 1}
+                    onClick={() => moveGroup(index, 1)}
                   >
-                    Move down
+                    Move group down
                   </button>
                   <button
                     type="button"
                     className="btn btn-outline"
                     disabled={busy}
-                    onClick={() => removeItem(it.key)}
+                    onClick={() => removeGroup(g.key, index + 1)}
                   >
-                    Remove picture
+                    Remove group
                   </button>
                 </div>
               </li>
@@ -419,26 +548,33 @@ export function PostEditor({
 
         <input
           ref={fileInput}
-          id={fileId}
           type="file"
-          accept="image/*"
+          accept={ACCEPTED_PICTURES}
           multiple
           className="sr-only"
-          disabled={busy || items.length >= MAX_PICTURES}
+          tabIndex={-1}
+          aria-hidden="true"
+          disabled={busy || full}
           onChange={(e) => addFiles(e.target.files)}
         />
         <button
           type="button"
-          className="btn btn-outline mt-5 w-full"
-          disabled={busy || items.length >= MAX_PICTURES}
-          onClick={() => fileInput.current?.click()}
+          className="btn mt-5 w-full"
+          disabled={busy || full}
+          onClick={() => pickPictures(NEW_GROUP)}
         >
-          {preparing
-            ? "Preparing pictures…"
-            : items.length
-              ? "Add more pictures"
-              : "Add pictures"}
+          {groups.length ? "Add more pictures (new group)" : "Add pictures"}
         </button>
+        {preparing && (
+          <p role="status" className="mt-3 text-lg font-bold">
+            {preparing}
+          </p>
+        )}
+        {full && (
+          <p className="mt-3">
+            This post has the most pictures allowed ({MAX_PICTURES}).
+          </p>
+        )}
       </div>
 
       {error && (

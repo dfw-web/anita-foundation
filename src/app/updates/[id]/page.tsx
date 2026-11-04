@@ -7,6 +7,7 @@ import { CalendarIcon } from "@/components/Icons";
 import { formalDate, formalDateFromTimestamp } from "@/lib/dates";
 import { getPublishedPost } from "@/lib/posts";
 import { imageUrl } from "@/lib/supabase-env";
+import { coverOf, type PostGroup } from "@/lib/types";
 
 export async function generateMetadata(
   props: PageProps<"/updates/[id]">,
@@ -14,7 +15,7 @@ export async function generateMetadata(
   const { id } = await props.params;
   const post = await getPublishedPost(id);
   if (!post) return { title: "Update not found", robots: { index: false } };
-  const cover = post.images[0];
+  const cover = coverOf(post);
   return {
     title: post.title,
     description: (post.about || cover?.caption || post.title).slice(0, 160),
@@ -22,7 +23,11 @@ export async function generateMetadata(
     openGraph: cover
       ? {
           images: [
-            { url: imageUrl(cover.path), width: cover.width, height: cover.height },
+            {
+              url: imageUrl(cover.image.path),
+              width: cover.image.width,
+              height: cover.image.height,
+            },
           ],
         }
       : undefined,
@@ -66,27 +71,81 @@ async function UpdateContent({ params }: { params: Promise<{ id: string }> }) {
         </time>
       </p>
 
-      <div className="mt-10 space-y-12">
-        {post.images.map((img, i) => (
-          <figure key={img.id}>
-            <Image
-              src={imageUrl(img.path)}
-              alt={img.caption || post.title}
-              width={img.width}
-              height={img.height}
-              sizes="(min-width: 768px) 720px, 100vw"
-              className="h-auto w-full rounded-3xl bg-sky/10"
-              preload={i === 0}
-              loading={i === 0 ? undefined : "lazy"}
-            />
-            {img.caption && (
-              <figcaption className="mt-4 whitespace-pre-line text-lg">
-                {img.caption}
-              </figcaption>
-            )}
-          </figure>
+      <div className="mt-10 space-y-14">
+        {post.groups.map((group, g) => (
+          <PictureGroup
+            key={group.id}
+            group={group}
+            title={post.title}
+            first={g === 0}
+          />
         ))}
       </div>
     </article>
+  );
+}
+
+function PictureGroup({
+  group,
+  title,
+  first,
+}: {
+  group: PostGroup;
+  title: string;
+  first: boolean;
+}) {
+  const count = group.images.length;
+  const words = group.caption || title;
+  const alt = (i: number) =>
+    count > 1 ? `${words} (picture ${i + 1} of ${count})` : words;
+
+  return (
+    <figure>
+      {count === 1 ? (
+        <Image
+          src={imageUrl(group.images[0].path)}
+          alt={alt(0)}
+          width={group.images[0].width}
+          height={group.images[0].height}
+          sizes="(min-width: 768px) 720px, 100vw"
+          className="h-auto w-full rounded-3xl bg-sky/10"
+          preload={first}
+          loading={first ? undefined : "lazy"}
+        />
+      ) : (
+        <ul
+          className={`grid grid-cols-2 gap-2 sm:gap-3 ${
+            count === 2 || count === 4 ? "" : "md:grid-cols-3"
+          }`}
+        >
+          {group.images.map((img, i) => (
+            <li key={img.id}>
+              <a
+                href={imageUrl(img.path)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative block aspect-square overflow-hidden rounded-2xl bg-sky/10"
+              >
+                <Image
+                  src={imageUrl(img.path)}
+                  alt={alt(i)}
+                  fill
+                  sizes="(min-width: 768px) 240px, 50vw"
+                  className="object-cover transition-transform hover:scale-105"
+                  preload={first && i < 2}
+                  loading={first && i < 2 ? undefined : "lazy"}
+                />
+                <span className="sr-only"> (opens the full-size picture in a new tab)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {group.caption && (
+        <figcaption className="mt-4 whitespace-pre-line text-lg">
+          {group.caption}
+        </figcaption>
+      )}
+    </figure>
   );
 }

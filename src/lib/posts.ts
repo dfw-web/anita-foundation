@@ -2,12 +2,9 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { cacheLife, cacheTag } from "next/cache";
 import { hasSupabase, SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase-env";
-import type { Post, PostImage } from "./types";
+import { POST_SELECT, tidyPost, type Post } from "./types";
 
 export const POSTS_TAG = "posts";
-
-const SELECT =
-  "id, title, about, event_date, published, created_at, images:post_images(id, path, caption, width, height, position)";
 
 // Reads as the public (anon) role, so Row Level Security only returns
 // published posts, whatever this code asks for.
@@ -15,20 +12,6 @@ function publicClient() {
   return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-}
-
-function tidy(post: Post): Post {
-  return {
-    id: post.id,
-    title: post.title,
-    about: post.about ?? "",
-    event_date: post.event_date ?? null,
-    published: post.published,
-    created_at: post.created_at,
-    images: [...(post.images ?? [])]
-      .sort((a: PostImage, b: PostImage) => a.position - b.position)
-      .map((i) => ({ ...i })),
-  };
 }
 
 export async function getPublishedPosts(limit?: number): Promise<Post[]> {
@@ -39,7 +22,7 @@ export async function getPublishedPosts(limit?: number): Promise<Post[]> {
 
   let query = publicClient()
     .from("posts")
-    .select(SELECT)
+    .select(POST_SELECT)
     .eq("published", true)
     .order("created_at", { ascending: false });
   if (limit) query = query.limit(limit);
@@ -49,7 +32,7 @@ export async function getPublishedPosts(limit?: number): Promise<Post[]> {
     console.error("Could not load posts:", error.message);
     return [];
   }
-  return (data as unknown as Post[]).map(tidy);
+  return (data as unknown as Post[]).map(tidyPost);
 }
 
 export async function getPublishedPost(id: string): Promise<Post | null> {
@@ -61,7 +44,7 @@ export async function getPublishedPost(id: string): Promise<Post | null> {
 
   const { data, error } = await publicClient()
     .from("posts")
-    .select(SELECT)
+    .select(POST_SELECT)
     .eq("id", id)
     .eq("published", true)
     .maybeSingle();
@@ -69,5 +52,5 @@ export async function getPublishedPost(id: string): Promise<Post | null> {
     console.error("Could not load post:", error.message);
     return null;
   }
-  return data ? tidy(data as unknown as Post) : null;
+  return data ? tidyPost(data as unknown as Post) : null;
 }

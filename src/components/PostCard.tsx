@@ -2,18 +2,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { formalDate, formalDateFromTimestamp } from "@/lib/dates";
 import { imageUrl } from "@/lib/supabase-env";
-import type { Post } from "@/lib/types";
+import { coverOf, type Post } from "@/lib/types";
 import { CalendarIcon } from "./Icons";
 
 export function PostCard({ post }: { post: Post }) {
-  const cover = post.images[0];
+  const cover = coverOf(post);
   const eventDate = formalDate(post.event_date);
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border-2 border-sky/30 bg-white">
       {cover && (
         <div className="relative aspect-[4/3] bg-sky/10">
           <Image
-            src={imageUrl(cover.path)}
+            src={imageUrl(cover.image.path)}
             alt={cover.caption || post.title}
             fill
             sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"

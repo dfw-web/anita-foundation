@@ -4,11 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { formalDate, formalDateFromTimestamp } from "@/lib/dates";
 import { browserClient } from "@/lib/supabase-browser";
 import { imageUrl } from "@/lib/supabase-env";
-import { BUCKET, type Post } from "@/lib/types";
+import { BUCKET, coverOf, pictureCount, POST_SELECT, tidyPost, type Post } from "@/lib/types";
 import { refreshSite } from "./refresh";
-
-const SELECT =
-  "id, title, about, event_date, published, created_at, images:post_images(id, path, caption, width, height, position)";
 
 export function MyPosts({
   onEdit,
@@ -24,18 +21,13 @@ export function MyPosts({
   const load = useCallback(async () => {
     const { data, error } = await browserClient()
       .from("posts")
-      .select(SELECT)
+      .select(POST_SELECT)
       .order("created_at", { ascending: false });
     if (error) {
       setError("We could not load your posts. Please refresh the page.");
       return;
     }
-    setPosts(
-      (data as unknown as Post[]).map((p) => ({
-        ...p,
-        images: [...p.images].sort((a, b) => a.position - b.position),
-      })),
-    );
+    setPosts((data as unknown as Post[]).map(tidyPost));
   }, []);
 
   useEffect(() => {
@@ -70,10 +62,17 @@ export function MyPosts({
     if (!ok) return;
     setBusyId(post.id);
     const supabase = browserClient();
-    const paths = post.images.map((i) => i.path);
     const { error } = await supabase.from("posts").delete().eq("id", post.id);
-    if (!error && paths.length) {
-      await supabase.storage.from(BUCKET).remove(paths);
+    if (!error) {
+      // Remove every picture file stored for this post.
+      const { data: files } = await supabase.storage
+        .from(BUCKET)
+        .list(post.id, { limit: 1000 });
+      if (files?.length) {
+        await supabase.storage
+          .from(BUCKET)
+          .remove(files.map((f) => `${post.id}/${f.name}`));
+      }
     }
     setBusyId(null);
     if (error) {
@@ -94,7 +93,8 @@ export function MyPosts({
   return (
     <ul className="space-y-5">
       {posts.map((post) => {
-        const cover = post.images[0];
+        const cover = coverOf(post);
+        const count = pictureCount(post);
         const busy = busyId === post.id;
         return (
           <li key={post.id} className="rounded-3xl border-2 border-sky/40 p-5">
@@ -103,7 +103,7 @@ export function MyPosts({
                 // Small staff-only thumbnail: a plain img keeps the dashboard light.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={imageUrl(cover.path)}
+                  src={imageUrl(cover.image.path)}
                   alt={cover.caption || post.title}
                   width={96}
                   height={96}
@@ -119,7 +119,7 @@ export function MyPosts({
                 <p className="mt-1">
                   Posted {formalDateFromTimestamp(post.created_at)}
                   {" · "}
-                  {post.images.length} {post.images.length === 1 ? "picture" : "pictures"}
+                  {count} {count === 1 ? "picture" : "pictures"}
                 </p>
                 <p className="mt-1 font-bold">
                   {post.published ? "On the website" : "Hidden (not published)"}

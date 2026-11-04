@@ -71,16 +71,24 @@ npm run dev                  # http://localhost:3000
 2. Type your **email** and **password**, then press **Log in**.
 3. Press **Add Post**.
 4. Write a **Title**, e.g. "Medical outreach in Makurdi".
-5. Press **Add pictures** and choose one or more photos. They are made
-   smaller automatically, so they upload quickly on mobile data.
-6. Under each picture, write a few **words** about it. Use **Move up** or
-   **Move down** to change the order, or **Remove picture** to take one out.
-7. Press **Publish**, and keep the page open until you see that the post is
+5. **About** (optional): explain what the post is about.
+6. **Date** (optional): choose when it will happen. The form shows how it
+   will appear on the website, e.g. "4th November, 2026".
+7. Press **Add pictures** and choose one picture, or several at once. Any
+   picture type works, including iPhone photos; they are made smaller
+   automatically so they upload quickly on mobile data.
+8. Pictures chosen together form a **group**. Under each group, write the
+   **words** that go with those pictures. One picture on its own is fine.
+   - **Add more pictures to this group** adds pictures to that group.
+   - **Add more pictures (new group)** starts another group with its own words.
+   - **Remove** under a picture takes it out; **Move group up / down**
+     changes the order; **Remove group** takes out the whole group.
+9. Press **Publish**, and keep the page open until you see that the post is
    on the website.
 
 To change, hide or remove a post, press **My Posts**:
 
-- **Edit**: change the title, the words or the pictures, then press **Save changes**.
+- **Edit**: change the title, About, date, words or pictures, then press **Save changes**.
 - **Unpublish**: hides the post from the website. Press **Publish again** to bring it back.
 - **Delete**: removes the post and its pictures for ever.
 
