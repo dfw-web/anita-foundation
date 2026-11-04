@@ -1,9 +1,9 @@
 import { PHONE_DISPLAY, PHONE_HREF, WHATSAPP_HREF } from "@/lib/site";
 import { PhoneIcon, WhatsAppIcon } from "./Icons";
 
-/** Call and WhatsApp buttons. Use `onSky` when placed on a sky blue block. */
-export function ContactLinks({ onSky = false }: { onSky?: boolean }) {
-  const cls = onSky ? "btn btn-white" : "btn";
+/** Call and WhatsApp buttons. */
+export function ContactLinks() {
+  const cls = "btn";
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       <a href={PHONE_HREF} className={cls}>

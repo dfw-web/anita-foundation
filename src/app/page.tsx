@@ -20,14 +20,9 @@ export default function HomePage() {
           <p className="font-heading mt-4 text-xl font-semibold sm:text-2xl">
             {TAGLINE}
           </p>
-          <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Link href="/what-we-do" className="btn">
-              What We Do
-            </Link>
-            <Link href="/partner" className="btn btn-outline">
-              Partner With Us
-            </Link>
-          </div>
+          <Link href="/what-we-do" className="btn mt-8 w-full sm:w-auto">
+            What We Do
+          </Link>
         </div>
       </div>
 

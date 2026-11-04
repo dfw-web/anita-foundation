@@ -131,14 +131,3 @@ h4 {
 .prose-site p + p {
   margin-top: 1rem;
 }
-
-/* Expandable sections (Partner With Us) */
-details > summary {
-  list-style: none;
-}
-details > summary::-webkit-details-marker {
-  display: none;
-}
-details[open] .chevron {
-  transform: rotate(180deg);
-}

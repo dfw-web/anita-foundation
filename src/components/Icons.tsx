@@ -72,14 +72,6 @@ export function CloseIcon(p: IconProps) {
   );
 }
 
-export function ChevronDownIcon(p: IconProps) {
-  return (
-    <Base {...p}>
-      <path d="m6 9 6 6 6-6" />
-    </Base>
-  );
-}
-
 export function CheckIcon(p: IconProps) {
   return (
     <Base {...p}>
