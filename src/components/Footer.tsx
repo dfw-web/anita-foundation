@@ -8,11 +8,13 @@ import {
   TAGLINE,
 } from "@/lib/site";
 import { LocationIcon, PhoneIcon } from "./Icons";
+import { WaveTop } from "./Decor";
 import { Logo } from "./Logo";
 
 export function Footer() {
   return (
     <footer className="on-sky mt-auto">
+      <WaveTop />
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-3">
         <div>
           <div className="flex items-center gap-3">
@@ -26,7 +28,8 @@ export function Footer() {
           <ul className="space-y-2">
             {NAV_LINKS.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="hover:underline">
+                <Link href={l.href}
+                  prefetch={false} className="hover:underline">
                   {l.label}
                 </Link>
               </li>

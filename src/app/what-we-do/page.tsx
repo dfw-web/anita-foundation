@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { CheckIcon } from "@/components/Icons";
 import { ProgrammeCards } from "@/components/ProgrammeCards";
 import { PageHero, Section } from "@/components/Section";
@@ -48,14 +49,24 @@ export default function WhatWeDoPage() {
         title="Major programmes"
         id="programmes"
         className="border-t-2 border-sky/20"
+        revealContent={false}
       >
         <ProgrammeCards />
       </Section>
 
-      <Section title="Additional humanitarian programmes" id="humanitarian" sky>
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {HUMANITARIAN.map((h) => (
-            <li key={h} className="rounded-2xl border-2 border-white p-5">
+      <Section
+        title="Additional humanitarian programmes"
+        id="humanitarian"
+        sky
+        revealContent={false}
+      >
+        <ul className="reveal-group grid gap-4 sm:grid-cols-2">
+          {HUMANITARIAN.map((h, i) => (
+            <li
+              key={h}
+              className="reveal-step rounded-2xl border-2 border-white p-5"
+              style={{ "--i": i } as CSSProperties}
+            >
               {h}
             </li>
           ))}

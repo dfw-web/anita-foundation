@@ -9,15 +9,15 @@ export function PostCard({ post }: { post: Post }) {
   const cover = coverOf(post);
   const eventDate = formalDate(post.event_date);
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border-2 border-sky/30 bg-white">
+    <article className="card group flex h-full flex-col rounded-3xl border-2 border-sky/30 bg-white">
       {cover && (
-        <div className="relative aspect-[4/3] bg-sky/10">
+        <div className="photo-frame aspect-[4/3] rounded-t-[1.35rem]">
           <Image
             src={imageUrl(cover.image.path)}
             alt={cover.caption || post.title}
             fill
             sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
-            className="object-contain"
+            className="photo object-contain"
             loading="lazy"
           />
         </div>

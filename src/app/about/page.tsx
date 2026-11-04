@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { Organogram } from "@/components/Organogram";
 import { ScriptureQuote } from "@/components/ScriptureQuote";
 import { PageHero, Section } from "@/components/Section";
@@ -23,22 +24,24 @@ export default function AboutPage() {
       <Section sky>
         <div className="grid gap-10 md:grid-cols-2">
           <div>
-            <h2 className="text-[1.75rem] sm:text-3xl">Vision</h2>
+            <h2 className="heading-bar text-[1.75rem] sm:text-3xl">Vision</h2>
             <p className="mt-4">{VISION}</p>
           </div>
           <div>
-            <h2 className="text-[1.75rem] sm:text-3xl">Mission</h2>
+            <h2 className="heading-bar text-[1.75rem] sm:text-3xl">Mission</h2>
             <p className="mt-4">{MISSION}</p>
           </div>
         </div>
       </Section>
 
-      <Section title="Core values" id="core-values">
-        <ul className="grid gap-5 md:grid-cols-3">
-          {CORE_VALUES.map((v) => (
-            <li key={v.name} className="rounded-3xl border-2 border-sky/30 p-6 sm:p-7">
-              <h3 className="text-xl">{v.name}</h3>
-              <p className="mt-2">{v.text}</p>
+      <Section title="Core values" id="core-values" revealContent={false}>
+        <ul className="reveal-group grid gap-5 md:grid-cols-3">
+          {CORE_VALUES.map((v, i) => (
+            <li key={v.name} className="reveal-step" style={{ "--i": i } as CSSProperties}>
+              <div className="card h-full rounded-3xl border-2 border-sky/30 bg-white p-6 sm:p-7">
+                <h3 className="text-xl">{v.name}</h3>
+                <p className="mt-2">{v.text}</p>
+              </div>
             </li>
           ))}
         </ul>
@@ -49,7 +52,7 @@ export default function AboutPage() {
         <ScriptureQuote />
       </Section>
 
-      <Section title="Organogram" id="organogram">
+      <Section title="Organogram" id="organogram" revealContent={false}>
         <Organogram />
       </Section>
     </>

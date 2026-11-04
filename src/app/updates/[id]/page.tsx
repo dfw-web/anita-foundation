@@ -100,18 +100,20 @@ function PictureGroup({
     count > 1 ? `${words} (picture ${i + 1} of ${count})` : words;
 
   return (
-    <figure>
+    <figure className={first ? undefined : "reveal"}>
       {count === 1 ? (
-        <Image
-          src={imageUrl(group.images[0].path)}
-          alt={alt(0)}
-          width={group.images[0].width}
-          height={group.images[0].height}
-          sizes="(min-width: 768px) 720px, 100vw"
-          className="h-auto w-full rounded-3xl bg-sky/10"
-          preload={first}
-          loading={first ? undefined : "lazy"}
-        />
+        <div className="photo-frame rounded-3xl">
+          <Image
+            src={imageUrl(group.images[0].path)}
+            alt={alt(0)}
+            width={group.images[0].width}
+            height={group.images[0].height}
+            sizes="(min-width: 768px) 720px, 100vw"
+            className="photo h-auto w-full"
+            preload={first}
+            loading={first ? undefined : "lazy"}
+          />
+        </div>
       ) : (
         <ul
           className={`grid grid-cols-2 gap-2 sm:gap-3 ${
@@ -124,14 +126,14 @@ function PictureGroup({
                 href={imageUrl(img.path)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="relative block aspect-[4/5] overflow-hidden rounded-2xl bg-sky/10"
+                className="photo-frame block aspect-[4/5] rounded-2xl"
               >
                 <Image
                   src={imageUrl(img.path)}
                   alt={alt(i)}
                   fill
                   sizes="(min-width: 768px) 240px, 50vw"
-                  className="object-contain"
+                  className="photo object-contain"
                   preload={first && i < 2}
                   loading={first && i < 2 ? undefined : "lazy"}
                 />

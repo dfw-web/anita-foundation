@@ -75,8 +75,11 @@ h4 {
   outline-color: var(--color-white);
 }
 
-/* Primary button: sky blue with white, large, bold text */
+/* Buttons. Hover darkens through an overlay whose opacity fades
+   (only opacity/transform animate); pressing scales down slightly. */
 .btn {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -94,26 +97,41 @@ h4 {
   text-decoration: none;
   border: 2px solid var(--color-sky);
   cursor: pointer;
-  transition: background-color 150ms, color 150ms;
+  transition: transform 200ms ease-out;
 }
-.btn:hover {
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
   background: var(--color-sky-ink);
-  border-color: var(--color-sky-ink);
+  opacity: 0;
+  transition: opacity 250ms ease-out;
+}
+.btn:hover:not(:disabled)::before {
+  opacity: 1;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-/* Secondary button: white with sky-ink text and border */
+/* Secondary button: white with sky-ink text and border; hover adds a pale tint */
 .btn-outline {
   background: var(--color-white);
   color: var(--color-sky-ink);
   border-color: var(--color-sky-ink);
 }
-.btn-outline:hover {
-  background: var(--color-sky-ink);
-  color: var(--color-white);
+.btn-outline::before {
+  inset: 0;
+  background: var(--color-sky);
+}
+.btn-outline:hover:not(:disabled)::before {
+  opacity: 0.14;
 }
 
 /* White button for use on sky blue backgrounds */
@@ -122,10 +140,12 @@ h4 {
   color: var(--color-sky-ink);
   border-color: var(--color-white);
 }
-.btn-white:hover {
-  background: var(--color-sky-ink);
-  color: var(--color-white);
-  border-color: var(--color-white);
+.btn-white::before {
+  inset: 0;
+  background: var(--color-sky);
+}
+.btn-white:hover:not(:disabled)::before {
+  opacity: 0.16;
 }
 
 .prose-site p + p {
@@ -219,5 +239,240 @@ h4 {
   .org-directors > li:last-child::after {
     left: 0;
     width: calc(50% + var(--line) / 2);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Calm motion. Rules: only opacity and transform animate; nothing is
+   hidden unless JavaScript has added .js-motion to <html>; everything
+   is switched off for prefers-reduced-motion (see the end of this file).
+   ------------------------------------------------------------------ */
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Hero: heading, tagline, button fade up one after another (pure CSS,
+   so it plays on first paint without waiting for JavaScript). */
+.hero-in {
+  animation: fade-up 500ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 100ms);
+}
+
+/* Scroll reveals (classes added by MotionInit) */
+.js-motion .reveal,
+.js-motion .reveal-step {
+  transition:
+    opacity 500ms ease-out,
+    transform 500ms ease-out;
+  transition-delay: calc(var(--i, 0) * var(--step, 80ms));
+}
+.js-motion .reveal:not(.is-visible),
+.js-motion .reveal-group:not(.is-visible) .reveal-step {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+/* Section headings: short bar underneath */
+.heading-bar::after {
+  content: "";
+  display: block;
+  width: 3.5rem;
+  height: 4px;
+  margin-top: 0.75rem;
+  border-radius: 4px;
+  background: var(--color-sky);
+}
+.on-sky .heading-bar::after {
+  background: var(--color-white);
+}
+
+/* Cards: lift 4px with a soft sky-blue shadow (the shadow fades via opacity) */
+.card {
+  position: relative;
+  transition: transform 250ms ease-out;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 14px 30px rgba(43, 156, 216, 0.22);
+  opacity: 0;
+  transition: opacity 250ms ease-out;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-4px);
+  }
+  .card:hover::after {
+    opacity: 1;
+  }
+  .card:hover .photo,
+  .photo-frame:hover .photo {
+    transform: scale(1.03);
+  }
+}
+
+/* Update photos: pale placeholder with a short shimmer, then fade the photo in */
+.photo-frame {
+  position: relative;
+  overflow: hidden;
+  background: rgba(43, 156, 216, 0.1);
+}
+.photo {
+  transition:
+    opacity 400ms ease-out,
+    transform 300ms ease-out;
+}
+.js-motion .photo:not(.loaded) {
+  opacity: 0;
+}
+@keyframes shimmer {
+  from {
+    transform: translateX(-150%) skewX(-12deg);
+  }
+  to {
+    transform: translateX(350%) skewX(-12deg);
+  }
+}
+.js-motion .photo-frame:not(.loaded)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 35%;
+  background: var(--color-white);
+  opacity: 0.45;
+  animation: shimmer 1400ms ease-in-out 5;
+  pointer-events: none;
+}
+
+/* Header nav: thin underline slides in from the left */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.3rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-white);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 250ms ease-out;
+}
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Header: slightly smaller with a soft shadow once the page is scrolled */
+.site-header {
+  transition: transform 250ms ease-out;
+}
+.site-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 6px 18px rgba(22, 117, 181, 0.25);
+  opacity: 0;
+  transition: opacity 250ms ease-out;
+  pointer-events: none;
+  z-index: -1;
+}
+.header-inner,
+.header-logo {
+  transition: transform 250ms ease-out;
+}
+.is-scrolled .site-header {
+  transform: translateY(-8px);
+}
+.is-scrolled .site-header::after {
+  opacity: 1;
+}
+.is-scrolled .header-inner {
+  transform: translateY(4px);
+}
+.is-scrolled .header-logo {
+  transform: scale(0.86);
+}
+
+/* Large faint opening quotation mark on the scripture quote */
+.quote-mark {
+  color: var(--color-sky);
+  opacity: 0.15;
+}
+.on-sky .quote-mark {
+  color: var(--color-white);
+  opacity: 0.22;
+}
+
+/* WhatsApp button: one soft pulse after the page loads, then still */
+@keyframes soft-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.07);
+  }
+}
+@keyframes soft-ring {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+.wa-pulse {
+  animation: soft-pulse 900ms ease-out 1200ms 1 both;
+}
+.wa-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 3px solid var(--color-sky);
+  opacity: 0;
+  animation: soft-ring 1100ms ease-out 1200ms 1 both;
+  pointer-events: none;
+}
+
+/* Reduced motion: no movement at all, everything shown instantly */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .card:hover,
+  .btn:active,
+  .card:hover .photo,
+  .photo-frame:hover .photo,
+  .is-scrolled .site-header,
+  .is-scrolled .header-inner,
+  .is-scrolled .header-logo {
+    transform: none !important;
+  }
+  .wa-pulse::after {
+    display: none;
   }
 }

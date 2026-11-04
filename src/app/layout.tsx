@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Montserrat, Open_Sans } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { MotionInit } from "@/components/MotionInit";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
 import "./globals.css";
@@ -49,13 +50,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en-GB"
       className={`${montserrat.variable} ${openSans.variable} antialiased`}
     >
-      <body className="flex min-h-screen flex-col">
+      <body className="relative flex min-h-screen flex-col">
+        <div
+          id="top-sentinel"
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 h-10 w-px"
+        />
         <Header />
         <main id="main" className="flex-1">
           {children}
         </main>
         <Footer />
         <WhatsAppButton />
+        <MotionInit />
       </body>
     </html>
   );

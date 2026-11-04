@@ -1,5 +1,4 @@
 import type { SVGProps } from "react";
-import type { ProgrammeIcon } from "@/lib/content";
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
@@ -95,54 +94,4 @@ export function ArrowRightIcon(p: IconProps) {
       <path d="M5 12h14M12 5l7 7-7 7" />
     </Base>
   );
-}
-
-export function ProgrammeGlyph({
-  name,
-  ...p
-}: IconProps & { name: ProgrammeIcon }) {
-  switch (name) {
-    case "outreach": // stethoscope
-      return (
-        <Base {...p}>
-          <path d="M5 3v6a5 5 0 0 0 10 0V3" />
-          <path d="M10 14v2a5 5 0 0 0 10 0v-2" />
-          <circle cx="20" cy="12" r="2" />
-        </Base>
-      );
-    case "reproductive": // heart
-      return (
-        <Base {...p}>
-          <path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z" />
-        </Base>
-      );
-    case "child": // smiling face
-      return (
-        <Base {...p}>
-          <circle cx="12" cy="12" r="10" />
-          <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-          <path d="M9 9h.01M15 9h.01" />
-        </Base>
-      );
-    case "dental": // tooth
-      return (
-        <Base {...p}>
-          <path d="M12 5.5C10.5 4 9 3.5 7.5 3.5 5 3.5 3.5 5.5 3.5 8c0 2 .8 3.4 1.5 5 .8 2 1 4.5 1.6 6.5.4 1.3 1.9 1.4 2.4 0 .6-1.8 1.1-4.5 3-4.5s2.4 2.7 3 4.5c.5 1.4 2 1.3 2.4 0 .6-2 .8-4.5 1.6-6.5.7-1.6 1.5-3 1.5-5 0-2.5-1.5-4.5-4-4.5-1.5 0-3 .5-4.5 2z" />
-        </Base>
-      );
-    case "prevention": // shield with cross
-      return (
-        <Base {...p}>
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-          <path d="M12 8v6M9 11h6" />
-        </Base>
-      );
-    case "education": // open book
-      return (
-        <Base {...p}>
-          <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
-          <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
-        </Base>
-      );
-  }
 }

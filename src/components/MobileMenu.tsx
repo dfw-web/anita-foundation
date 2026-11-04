@@ -40,6 +40,7 @@ export function MobileMenu() {
             <li key={l.href}>
               <Link
                 href={l.href}
+                  prefetch={false}
                 onClick={() => setOpen(false)}
                 className="block rounded-xl px-3 py-3 hover:underline"
               >

@@ -1,4 +1,8 @@
+import type { CSSProperties } from "react";
 import { ORGANOGRAM } from "@/lib/content";
+
+// Reveal order, top-down: Board -> CEO -> Directors -> HODs.
+const step = (i: number) => ({ "--i": i }) as CSSProperties;
 
 function Box({ children, strong = false }: { children: string; strong?: boolean }) {
   return (
@@ -22,22 +26,33 @@ export function Organogram() {
   const medical = "Director, Medical Services";
 
   return (
-    <div className="org mx-auto max-w-5xl">
-      <div className="org-top">
+    <div
+      className="org reveal-group mx-auto max-w-5xl"
+      style={{ "--step": "160ms" } as CSSProperties}
+    >
+      <div className="org-top reveal-step" style={step(0)}>
         <Box strong>{board}</Box>
       </div>
-      <div className="org-v" aria-hidden="true" />
-      <div className="org-top">
+      <div className="org-v reveal-step" style={step(1)} aria-hidden="true" />
+      <div className="org-top reveal-step" style={step(2)}>
         <Box strong>{ceo}</Box>
       </div>
-      <div className="org-v" aria-hidden="true" />
+      <div className="org-v reveal-step" style={step(3)} aria-hidden="true" />
 
-      <ul className="org-children org-directors" aria-label={`Reporting to ${ceo}`}>
+      <ul
+        className="org-children org-directors reveal-step"
+        style={step(4)}
+        aria-label={`Reporting to ${ceo}`}
+      >
         {directors.map((d) => (
           <li key={d}>
             <Box>{d}</Box>
             {d === medical && (
-              <ul className="org-children org-hods" aria-label={`Reporting to ${medical}`}>
+              <ul
+                className="org-children org-hods reveal-step"
+                style={step(5)}
+                aria-label={`Reporting to ${medical}`}
+              >
                 {hods.map((h) => (
                   <li key={h}>
                     <Box>{h}</Box>
