@@ -7,7 +7,7 @@ import type { Post, PostImage } from "./types";
 export const POSTS_TAG = "posts";
 
 const SELECT =
-  "id, title, published, created_at, images:post_images(id, path, caption, width, height, position)";
+  "id, title, about, event_date, published, created_at, images:post_images(id, path, caption, width, height, position)";
 
 // Reads as the public (anon) role, so Row Level Security only returns
 // published posts, whatever this code asks for.
@@ -21,6 +21,8 @@ function tidy(post: Post): Post {
   return {
     id: post.id,
     title: post.title,
+    about: post.about ?? "",
+    event_date: post.event_date ?? null,
     published: post.published,
     created_at: post.created_at,
     images: [...(post.images ?? [])]
@@ -68,13 +70,4 @@ export async function getPublishedPost(id: string): Promise<Post | null> {
     return null;
   }
   return data ? tidy(data as unknown as Post) : null;
-}
-
-export function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Africa/Lagos",
-  });
 }

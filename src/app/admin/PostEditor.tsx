@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { formalDate } from "@/lib/dates";
 import { resizeImage } from "@/lib/resize-image";
 import { browserClient } from "@/lib/supabase-browser";
 import { imageUrl } from "@/lib/supabase-env";
@@ -43,6 +44,8 @@ export function PostEditor({
 }) {
   const editing = Boolean(post);
   const [title, setTitle] = useState(post?.title ?? "");
+  const [about, setAbout] = useState(post?.about ?? "");
+  const [eventDate, setEventDate] = useState(post?.event_date ?? "");
   const [items, setItems] = useState<Item[]>(
     () =>
       post?.images.map((i) => ({
@@ -148,6 +151,12 @@ export function PostEditor({
       return;
     }
 
+    const fields = {
+      title: cleanTitle,
+      about: about.trim(),
+      event_date: formalDate(eventDate) ? eventDate : null,
+    };
+
     const supabase = browserClient();
     const uploaded: string[] = [];
     let createdId: string | null = null;
@@ -160,14 +169,14 @@ export function PostEditor({
         setProgress("Saving…");
         const { error } = await supabase
           .from("posts")
-          .update({ title: cleanTitle })
+          .update(fields)
           .eq("id", postId);
         if (error) throw error;
       } else {
         setProgress("Starting…");
         const { data, error } = await supabase
           .from("posts")
-          .insert({ title: cleanTitle, published: false })
+          .insert({ ...fields, published: false })
           .select("id")
           .single();
         if (error) throw error;
@@ -291,6 +300,57 @@ export function PostEditor({
           className={inputClass}
           required
         />
+      </div>
+
+      <div>
+        <label htmlFor="post-about" className="text-lg font-bold">
+          About
+        </label>
+        <p id="post-about-hint" className="mt-1">
+          Explain what this post is about. You can leave this empty.
+        </p>
+        <textarea
+          id="post-about"
+          aria-describedby="post-about-hint"
+          value={about}
+          rows={6}
+          maxLength={5000}
+          onChange={(e) => setAbout(e.target.value)}
+          className={inputClass}
+        />
+      </div>
+
+      <div>
+        <label htmlFor="post-date" className="text-lg font-bold">
+          Date
+        </label>
+        <p id="post-date-hint" className="mt-1">
+          When will it happen? Choose the date, or leave it empty if there is
+          no date.
+        </p>
+        <input
+          id="post-date"
+          type="date"
+          aria-describedby="post-date-hint post-date-preview"
+          value={eventDate}
+          onChange={(e) => setEventDate(e.target.value)}
+          className={`${inputClass} sm:max-w-xs`}
+        />
+        <p id="post-date-preview" className="mt-2 font-bold" aria-live="polite">
+          {formalDate(eventDate)
+            ? `On the website this will show as: ${formalDate(eventDate)}`
+            : ""}
+        </p>
+        {eventDate && (
+          <button
+            type="button"
+            className="btn btn-outline mt-2"
+            disabled={busy}
+            onClick={() => setEventDate("")}
+          >
+            Remove date
+          </button>
+        )}
       </div>
 
       <div>

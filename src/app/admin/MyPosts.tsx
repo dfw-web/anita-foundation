@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { formalDate, formalDateFromTimestamp } from "@/lib/dates";
 import { browserClient } from "@/lib/supabase-browser";
 import { imageUrl } from "@/lib/supabase-env";
 import { BUCKET, type Post } from "@/lib/types";
 import { refreshSite } from "./refresh";
 
 const SELECT =
-  "id, title, published, created_at, images:post_images(id, path, caption, width, height, position)";
+  "id, title, about, event_date, published, created_at, images:post_images(id, path, caption, width, height, position)";
 
 export function MyPosts({
   onEdit,
@@ -112,12 +113,11 @@ export function MyPosts({
               )}
               <div className="min-w-0">
                 <h2 className="break-words text-xl">{post.title}</h2>
+                {post.event_date && (
+                  <p className="mt-1 font-bold">Date: {formalDate(post.event_date)}</p>
+                )}
                 <p className="mt-1">
-                  {new Date(post.created_at).toLocaleDateString("en-GB", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
+                  Posted {formalDateFromTimestamp(post.created_at)}
                   {" · "}
                   {post.images.length} {post.images.length === 1 ? "picture" : "pictures"}
                 </p>

@@ -45,11 +45,17 @@ create policy "Staff can see their own staff row"
 create table if not exists public.posts (
   id           uuid primary key default gen_random_uuid(),
   title        text not null check (char_length(title) between 1 and 200),
+  about        text not null default '' check (char_length(about) <= 5000),
+  event_date   date,                    -- optional: when the event happens
   published    boolean not null default true,
   author_id    uuid references auth.users (id) on delete set null default auth.uid(),
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+
+-- For projects created before "about" and "event_date" existed.
+alter table public.posts add column if not exists about text not null default '';
+alter table public.posts add column if not exists event_date date;
 
 create index if not exists posts_published_created_idx
   on public.posts (published, created_at desc);

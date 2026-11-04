@@ -3,7 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { formatDate, getPublishedPost } from "@/lib/posts";
+import { CalendarIcon } from "@/components/Icons";
+import { formalDate, formalDateFromTimestamp } from "@/lib/dates";
+import { getPublishedPost } from "@/lib/posts";
 import { imageUrl } from "@/lib/supabase-env";
 
 export async function generateMetadata(
@@ -15,7 +17,7 @@ export async function generateMetadata(
   const cover = post.images[0];
   return {
     title: post.title,
-    description: (cover?.caption || post.title).slice(0, 160),
+    description: (post.about || cover?.caption || post.title).slice(0, 160),
     alternates: { canonical: `/updates/${post.id}` },
     openGraph: cover
       ? {
@@ -48,8 +50,20 @@ async function UpdateContent({ params }: { params: Promise<{ id: string }> }) {
         &larr; All updates
       </Link>
       <h1 className="mt-6 text-[2rem] sm:text-5xl">{post.title}</h1>
-      <p className="mt-3">
-        <time dateTime={post.created_at}>{formatDate(post.created_at)}</time>
+      {post.event_date && formalDate(post.event_date) && (
+        <p className="mt-5 inline-flex items-center gap-3 rounded-2xl border-2 border-sky px-4 py-3 text-lg font-bold">
+          <CalendarIcon className="shrink-0 text-sky" />
+          <time dateTime={post.event_date}>{formalDate(post.event_date)}</time>
+        </p>
+      )}
+      {post.about && (
+        <p className="mt-6 whitespace-pre-line text-lg">{post.about}</p>
+      )}
+      <p className="mt-4 text-[0.95rem]">
+        Posted{" "}
+        <time dateTime={post.created_at}>
+          {formalDateFromTimestamp(post.created_at)}
+        </time>
       </p>
 
       <div className="mt-10 space-y-12">
