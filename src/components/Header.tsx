@@ -19,7 +19,7 @@ export function Header() {
           aria-label={`${SITE_NAME}, home`}
         >
           <span className="header-logo inline-flex origin-left">
-            <Logo size={48} />
+            <Logo size={48} eager />
           </span>
           <span className="font-heading hidden leading-tight min-[400px]:block lg:hidden xl:block">
             Anita Puzenyui

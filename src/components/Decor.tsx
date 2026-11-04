@@ -37,34 +37,41 @@ export function WaveTop() {
 }
 
 /**
- * Large, very faint white watermark of the foundation logo (inline SVG so it
- * never competes with real content for loading time).
+ * Large, very faint white watermark of the foundation's badge logo: its rings
+ * and "APF" lettering, drawn as inline SVG so it loads instantly and never
+ * competes with real content.
  */
 export function LogoWatermark({ className = "" }: { className?: string }) {
   return (
     <svg
       aria-hidden="true"
       focusable="false"
-      viewBox="0 0 100 100"
+      viewBox="0 0 1600 1600"
       className={`pointer-events-none absolute opacity-[0.06] ${className}`}
     >
-      <g fill="none" stroke="#FFFFFF" strokeLinecap="round">
-        <circle cx="50" cy="50" r="46" strokeWidth="3" />
-        <path d="M54 10 C63 13 61 20 50 23 C40 26 40 31 47 35" strokeWidth="4.6" />
-        <g strokeWidth="3.6">
-          <path d="M43 65.5 Q50 66 57 70.5" />
-          <path d="M43 75.5 Q50 76 57 80.5" />
-          <path d="M57 60.5 Q50 64.5 43 65.5" />
-          <path d="M57 70.5 Q50 74.5 43 75.5" />
-          <path d="M57 80.5 Q52 83.5 48 84" />
-        </g>
+      <defs>
+        <path
+          id="apf-watermark-ring"
+          d="M 800 800 m -686 0 a 686 686 0 1 1 1372 0 a 686 686 0 1 1 -1372 0"
+        />
+      </defs>
+      <g fill="none" stroke="#FFFFFF">
+        <circle cx="800" cy="800" r="786" strokeWidth="16" />
+        <circle cx="800" cy="800" r="760" strokeWidth="6" />
+        <circle cx="800" cy="800" r="640" strokeWidth="16" />
+        <circle cx="800" cy="800" r="600" strokeWidth="10" />
       </g>
-      <g fill="#FFFFFF">
-        <circle cx="54" cy="9.5" r="3.6" />
-        <rect x="47.5" y="55" width="5" height="31" />
-        <path d="M30 33 H70 Q70 56 50 58 Q30 56 30 33 Z" />
-        <rect x="36" y="85" width="28" height="4.5" rx="2.25" />
-      </g>
+      <text
+        fill="#FFFFFF"
+        fontWeight="700"
+        fontSize="92"
+        letterSpacing="10"
+        style={{ fontFamily: "var(--font-montserrat), sans-serif" }}
+      >
+        <textPath href="#apf-watermark-ring" textLength="4240" lengthAdjust="spacing">
+          APF ✚ APF ✚ APF ✚ APF ✚ APF ✚ APF ✚
+        </textPath>
+      </text>
     </svg>
   );
 }

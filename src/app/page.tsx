@@ -21,7 +21,7 @@ export default function HomePage() {
         <LogoWatermark className="left-1/2 top-1/2 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 sm:h-[44rem] sm:w-[44rem]" />
         <div className="relative mx-auto flex max-w-6xl flex-col items-center px-4 pb-24 pt-14 text-center sm:px-6 sm:pb-32 sm:pt-20">
           <div className="hero-in" style={step(0)}>
-            <Logo size={160} alt={`${SITE_NAME} logo`} />
+            <Logo size={160} alt={`${SITE_NAME} logo`} eager />
           </div>
           <h1 className="hero-in mt-8 text-[2.1rem] sm:text-5xl lg:text-6xl" style={step(0)}>
             {SITE_NAME}

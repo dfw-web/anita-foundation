@@ -29,13 +29,14 @@ export const metadata: Metadata = {
   },
   description: `${SITE_NAME}, Makurdi, Benue State. ${TAGLINE}`,
   applicationName: SITE_NAME,
-  icons: { icon: "/anita-logo.svg" },
+  // Favicon: src/app/icon.svg. Share image: src/app/opengraph-image.png
+  // (and twitter-image.png), both made from public/apf-logo-band.svg.
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
     locale: "en_GB",
-    images: [{ url: "/anita-logo.svg" }],
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
