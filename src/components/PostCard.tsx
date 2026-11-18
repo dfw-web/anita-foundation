@@ -2,9 +2,66 @@ import Image from "next/image";
 import Link from "next/link";
 import { formalDate, formalDateFromTimestamp } from "@/lib/dates";
 import { imageUrl } from "@/lib/supabase-env";
-import { cardCover, type Post } from "@/lib/types";
+import { cardCover, coverStyles, type CoverAdjust, type Post } from "@/lib/types";
 import { videoThumbnail } from "@/lib/youtube";
 import { CalendarIcon, PlayIcon } from "./Icons";
+
+/**
+ * The cover picture in a card's shape. Photos are cropped with the framing
+ * staff saved (or from the upper part, so heads aren't cut off); posters are
+ * always shown whole on a pale sky-blue background, with a "Poster" label.
+ */
+export function CardPicture({
+  src,
+  alt,
+  poster,
+  adjust,
+  preload = false,
+}: {
+  src: string;
+  alt: string;
+  poster: boolean;
+  adjust: CoverAdjust | null;
+  preload?: boolean;
+}) {
+  const zoom = poster ? 1 : (adjust?.zoom ?? 1);
+  // Ask for a sharper file when zoomed in.
+  const sizes = `(min-width: 1024px) ${Math.round(360 * zoom)}px, (min-width: 640px) ${Math.round(50 * zoom)}vw, ${Math.round(100 * zoom)}vw`;
+  const styles = coverStyles(adjust);
+  return (
+    <div className="photo-frame aspect-[4/3] rounded-t-[1.35rem]">
+      {poster ? (
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes={sizes}
+          className="photo object-contain"
+          preload={preload}
+          loading={preload ? undefined : "lazy"}
+        />
+      ) : (
+        <div className="absolute inset-0" style={styles.wrapper}>
+          <Image
+            src={src}
+            alt={alt}
+            fill
+            sizes={sizes}
+            className="photo"
+            style={styles.image}
+            preload={preload}
+            loading={preload ? undefined : "lazy"}
+          />
+        </div>
+      )}
+      {poster && (
+        <span className="absolute top-3 left-3 rounded-full bg-sky px-3 py-1 text-[0.95rem] font-bold text-white shadow-md ring-2 ring-white">
+          Poster
+        </span>
+      )}
+    </div>
+  );
+}
 
 export function PostCard({ post }: { post: Post }) {
   const cover = cardCover(post);
@@ -12,16 +69,12 @@ export function PostCard({ post }: { post: Post }) {
   return (
     <article className="card group flex h-full flex-col rounded-3xl border-2 border-sky/30 bg-white">
       {cover?.kind === "image" && (
-        <div className="photo-frame aspect-[4/3] rounded-t-[1.35rem]">
-          <Image
-            src={imageUrl(cover.image.path)}
-            alt={cover.caption || post.title}
-            fill
-            sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
-            className="photo object-contain"
-            loading="lazy"
-          />
-        </div>
+        <CardPicture
+          src={imageUrl(cover.image.path)}
+          alt={cover.caption || post.title}
+          poster={cover.image.is_poster}
+          adjust={cover.adjust}
+        />
       )}
       {cover?.kind === "video" && (
         <div className="photo-frame aspect-[4/3] rounded-t-[1.35rem]">

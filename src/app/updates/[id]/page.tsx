@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -7,8 +6,9 @@ import { CalendarIcon } from "@/components/Icons";
 import { formalDate, formalDateFromTimestamp } from "@/lib/dates";
 import { getPublishedPost } from "@/lib/posts";
 import { imageUrl } from "@/lib/supabase-env";
+import { PostGallery } from "@/components/PostGallery";
 import { VideoPlayer } from "@/components/VideoPlayer";
-import { coverOf, type PostGroup, type PostVideo } from "@/lib/types";
+import { coverOf, type PostVideo } from "@/lib/types";
 import { videoThumbnail } from "@/lib/youtube";
 
 export async function generateMetadata(
@@ -89,14 +89,11 @@ async function UpdateContent({ params }: { params: Promise<{ id: string }> }) {
             first={v === 0}
           />
         ))}
-        {post.groups.map((group, g) => (
-          <PictureGroup
-            key={group.id}
-            group={group}
-            title={post.title}
-            first={g === 0 && post.videos.length === 0}
-          />
-        ))}
+        <PostGallery
+          groups={post.groups}
+          title={post.title}
+          firstOnPage={post.videos.length === 0}
+        />
       </div>
     </article>
   );
@@ -117,73 +114,6 @@ function Video({
       {video.caption && (
         <figcaption className="mt-4 whitespace-pre-line text-lg">
           {video.caption}
-        </figcaption>
-      )}
-    </figure>
-  );
-}
-
-function PictureGroup({
-  group,
-  title,
-  first,
-}: {
-  group: PostGroup;
-  title: string;
-  first: boolean;
-}) {
-  const count = group.images.length;
-  const words = group.caption || title;
-  const alt = (i: number) =>
-    count > 1 ? `${words} (picture ${i + 1} of ${count})` : words;
-
-  return (
-    <figure className={first ? undefined : "reveal"}>
-      {count === 1 ? (
-        <div className="photo-frame rounded-3xl">
-          <Image
-            src={imageUrl(group.images[0].path)}
-            alt={alt(0)}
-            width={group.images[0].width}
-            height={group.images[0].height}
-            sizes="(min-width: 768px) 720px, 100vw"
-            className="photo h-auto w-full"
-            preload={first}
-            loading={first ? undefined : "lazy"}
-          />
-        </div>
-      ) : (
-        <ul
-          className={`grid grid-cols-2 gap-2 sm:gap-3 ${
-            count === 2 || count === 4 ? "" : "md:grid-cols-3"
-          }`}
-        >
-          {group.images.map((img, i) => (
-            <li key={img.id}>
-              <a
-                href={imageUrl(img.path)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="photo-frame block aspect-[4/5] rounded-2xl"
-              >
-                <Image
-                  src={imageUrl(img.path)}
-                  alt={alt(i)}
-                  fill
-                  sizes="(min-width: 768px) 240px, 50vw"
-                  className="photo object-contain"
-                  preload={first && i < 2}
-                  loading={first && i < 2 ? undefined : "lazy"}
-                />
-                <span className="sr-only"> (opens the full-size picture in a new tab)</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-      {group.caption && (
-        <figcaption className="mt-4 whitespace-pre-line text-lg">
-          {group.caption}
         </figcaption>
       )}
     </figure>

@@ -2,13 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { cacheLife, cacheTag } from "next/cache";
 import { hasSupabase, SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase-env";
-import {
-  isMissingVideosColumn,
-  POST_SELECT,
-  POST_SELECT_WITHOUT_VIDEOS,
-  tidyPost,
-  type Post,
-} from "./types";
+import { selectPosts, tidyPost, type Post } from "./types";
 
 export const POSTS_TAG = "posts";
 
@@ -38,9 +32,8 @@ export async function getPublishedPosts(limit?: number): Promise<Post[]> {
     return query;
   };
 
-  let { data, error } = await run(POST_SELECT);
-  // Keep the site working if the videos migration has not been run yet.
-  if (isMissingVideosColumn(error)) ({ data, error } = await run(POST_SELECT_WITHOUT_VIDEOS));
+  // Keeps working if a newer migration has not been run yet.
+  const { data, error } = await selectPosts(run);
   if (error) {
     console.error("Could not load posts:", error.message);
     // Don't keep a failed load for hours (e.g. while Supabase is paused): try again soon.
@@ -62,8 +55,7 @@ export async function getPublishedPost(id: string): Promise<Post | null> {
   const run = (select: string) =>
     publicClient().from("posts").select(select).eq("id", id).eq("published", true).maybeSingle();
 
-  let { data, error } = await run(POST_SELECT);
-  if (isMissingVideosColumn(error)) ({ data, error } = await run(POST_SELECT_WITHOUT_VIDEOS));
+  const { data, error } = await selectPosts(run);
   if (error) {
     console.error("Could not load post:", error.message);
     cacheLife("minutes");

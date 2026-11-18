@@ -23,7 +23,8 @@ npm run dev                  # http://localhost:3000
    and `post_images` tables, turns on Row Level Security with the policies,
    and creates the public `post-images` storage bucket. Then run each file in
    `supabase/migrations/` that is not part of `schema.sql` yet, in number
-   order (currently `004_post_videos.sql`, which adds YouTube videos).
+   order (currently `004_post_videos.sql` for YouTube videos and
+   `005_cover_and_posters.sql` for the cover photo and posters).
 3. Turn off public sign-up: **Authentication > Sign In / Providers**, then
    turn off **Allow new users to sign up**. Keep **Email** enabled.
 4. Create the first staff login: **Authentication > Users > Add user >
@@ -89,7 +90,15 @@ npm run dev                  # http://localhost:3000
    paste the link into **YouTube video link**. A small preview appears so you
    can check it is the right video. Write any words to go under it. Press
    **Add another video** for more. A post can have pictures, videos, or both.
-10. Press **Publish**, and keep the page open until you see that the post is
+10. **Cover, order and posters** (optional):
+    - The first picture is the **cover** shown on the cards. Press **Set as
+      cover** under another picture to change it.
+    - Press **Adjust cover** to zoom and move the photo inside the card shape
+      (drag it, pinch on a phone, or use the slider), then **Save**. The photo
+      itself is not changed; **Reset** goes back to the normal framing.
+    - Hold the **⠿ handle** on a picture and drag it to change the order.
+    - Tick **Poster** for flyers: they are always shown whole, never cut.
+11. Press **Publish**, and keep the page open until you see that the post is
    on the website.
 
 To change, hide or remove a post, press **My Posts**:

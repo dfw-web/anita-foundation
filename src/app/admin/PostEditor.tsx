@@ -5,11 +5,13 @@ import { formalDate } from "@/lib/dates";
 import { ACCEPTED_PICTURES, resizeImage } from "@/lib/resize-image";
 import { browserClient } from "@/lib/supabase-browser";
 import { imageUrl } from "@/lib/supabase-env";
-import { BUCKET, isMissingVideosColumn, type Post } from "@/lib/types";
+import { BUCKET, isMissingColumn, type CoverAdjust, type Post } from "@/lib/types";
 import { videoThumbnail, youTubeId } from "@/lib/youtube";
 import { refreshSite } from "./refresh";
+import { CoverAdjuster, CoverPreview } from "./CoverAdjuster";
 import { inputClass } from "./ui";
 
+/** A picture being edited. `key` is also its database id (new ones get it when saved). */
 type Pic =
   | {
       kind: "existing";
@@ -19,10 +21,12 @@ type Pic =
       width: number;
       height: number;
       preview: string;
+      poster: boolean;
     }
   | {
       kind: "new";
       key: string;
+      poster: boolean;
       blob: Blob;
       extension: string;
       width: number;
@@ -65,6 +69,20 @@ function videosFromPost(post?: Post): VideoField[] {
 }
 const NEW_GROUP = "__new__";
 
+/** Moves a picture to another place in its group. */
+function reorder(groups: Group[], groupKey: string, picKey: string, to: number): Group[] {
+  return groups.map((g) => {
+    if (g.key !== groupKey) return g;
+    const from = g.pics.findIndex((p) => p.key === picKey);
+    const target = Math.max(0, Math.min(g.pics.length - 1, to));
+    if (from < 0 || from === target) return g;
+    const pics = [...g.pics];
+    const [pic] = pics.splice(from, 1);
+    pics.splice(target, 0, pic);
+    return { ...g, pics };
+  });
+}
+
 function groupsFromPost(post?: Post): Group[] {
   return (
     post?.groups.map((g) => ({
@@ -79,6 +97,7 @@ function groupsFromPost(post?: Post): Group[] {
         width: i.width,
         height: i.height,
         preview: imageUrl(i.path),
+        poster: i.is_poster,
       })),
     })) ?? []
   );
@@ -99,6 +118,15 @@ export function PostEditor({
   const [eventDate, setEventDate] = useState(post?.event_date ?? "");
   const [groups, setGroups] = useState<Group[]>(() => groupsFromPost(post));
   const [videos, setVideos] = useState<VideoField[]>(() => videosFromPost(post));
+  // The cover: the chosen picture (by key) and how it is framed in the card.
+  const [coverKey, setCoverKey] = useState<string | null>(
+    () => post?.cover_image_id ?? post?.groups[0]?.images[0]?.id ?? null,
+  );
+  const [adjust, setAdjust] = useState<CoverAdjust | null>(() =>
+    post?.cover_image_id ? post.cover_adjust : null,
+  );
+  const [adjusting, setAdjusting] = useState(false);
+  const [dragKey, setDragKey] = useState<string | null>(null);
   const [preparing, setPreparing] = useState("");
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
@@ -107,6 +135,10 @@ export function PostEditor({
   const busy = Boolean(preparing || progress);
   const totalPictures = groups.reduce((n, g) => n + g.pics.length, 0);
   const full = totalPictures >= MAX_PICTURES;
+  const allPics = groups.flatMap((g) => g.pics);
+  // The chosen cover, or the first picture if it was removed.
+  const coverPic = allPics.find((p) => p.key === coverKey) ?? allPics[0];
+  const coverAdjust = coverPic && coverPic.key === coverKey && !coverPic.poster ? adjust : null;
 
   // Free the memory used by picture previews when leaving the page.
   const groupsRef = useRef(groups);
@@ -151,6 +183,7 @@ export function PostEditor({
           width: r.width,
           height: r.height,
           preview: URL.createObjectURL(r.blob),
+          poster: false,
         });
       } catch (e) {
         console.error("Could not prepare picture", chosen[n].name, e);
@@ -161,6 +194,11 @@ export function PostEditor({
     setPreparing("");
 
     if (added.length) {
+      // The first picture added to a post becomes its cover.
+      if (!allPics.some((p) => p.key === coverKey)) {
+        setCoverKey(added[0].key);
+        setAdjust(null);
+      }
       setGroups((prev) =>
         target === NEW_GROUP || !prev.some((g) => g.key === target)
           ? [...prev, { key: crypto.randomUUID(), caption: "", pics: added }]
@@ -202,6 +240,51 @@ export function PostEditor({
     group?.pics.forEach((p) => p.kind === "new" && URL.revokeObjectURL(p.preview));
     setGroups((prev) => prev.filter((g) => g.key !== key));
   }
+
+  function setAsCover(key: string) {
+    setCoverKey(key);
+    setAdjust(null);
+  }
+
+  function setPoster(groupKey: string, picKey: string, poster: boolean) {
+    setGroups((prev) =>
+      prev.map((g) =>
+        g.key === groupKey
+          ? { ...g, pics: g.pics.map((p) => (p.key === picKey ? { ...p, poster } : p)) }
+          : g,
+      ),
+    );
+  }
+
+  function movePic(groupKey: string, picKey: string, to: number) {
+    setGroups((prev) => reorder(prev, groupKey, picKey, to));
+  }
+
+  // While a picture is being dragged, follow the finger/mouse over the whole
+  // page (the tile itself moves around, so it can't track the pointer).
+  useEffect(() => {
+    if (!dragKey) return;
+    const onMove = (e: PointerEvent) => {
+      const over = document
+        .elementFromPoint(e.clientX, e.clientY)
+        ?.closest<HTMLElement>("[data-pic]");
+      const dragged = document.querySelector<HTMLElement>(`[data-pic="${dragKey}"]`);
+      if (!over || !dragged || over === dragged) return;
+      if (over.dataset.group !== dragged.dataset.group) return;
+      setGroups((prev) =>
+        reorder(prev, dragged.dataset.group!, dragKey, Number(over.dataset.index)),
+      );
+    };
+    const onEnd = () => setDragKey(null);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onEnd);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
+    };
+  }, [dragKey]);
 
   function removePic(groupKey: string, picKey: string) {
     setGroups((prev) =>
@@ -373,11 +456,13 @@ export function PostEditor({
           if (p.kind === "existing") {
             const { error } = await supabase
               .from("post_images")
-              .update({ position, group_id: groupId })
+              .update({ position, group_id: groupId, is_poster: p.poster })
               .eq("id", p.id);
             if (error) throw error;
           } else {
             newRows.push({
+              id: p.key,
+              is_poster: p.poster,
               post_id: postId,
               group_id: groupId,
               path: pathOf.get(p.key)!,
@@ -395,11 +480,20 @@ export function PostEditor({
       }
       rowsSaved = true;
 
-      // 5. Put a new post on the website.
-      if (!post) {
+      // 5. Save the cover (now that its picture is saved) and put a new post on the website.
+      const cover = finalGroups.flatMap((g) => g.pics).find((p) => p.key === coverPic?.key)
+        ?? finalGroups[0]?.pics[0];
+      const framing = cover && cover.key === coverPic?.key ? coverAdjust : null;
+      {
         const { error } = await supabase
           .from("posts")
-          .update({ published: true })
+          .update({
+            cover_image_id: cover?.key ?? null,
+            cover_zoom: framing?.zoom ?? null,
+            cover_x: framing?.x ?? null,
+            cover_y: framing?.y ?? null,
+            ...(post ? {} : { published: true }),
+          })
           .eq("id", postId);
         if (error) throw error;
       }
@@ -416,7 +510,7 @@ export function PostEditor({
       );
     } catch (err) {
       console.error(err);
-      const needsMigration = isMissingVideosColumn(err as { code?: string; message?: string });
+      const needsMigration = isMissingColumn(err as { code?: string; message?: string });
       // Tidy up so nothing half-made is left behind.
       if (createdId) {
         if (uploaded.length) await supabase.storage.from(BUCKET).remove(uploaded);
@@ -427,7 +521,7 @@ export function PostEditor({
       setProgress("");
       setError(
         needsMigration
-          ? "Videos can't be saved yet because the database needs an update (supabase/migrations/004_post_videos.sql). Please ask the website manager. The post was not saved."
+          ? "This can't be saved yet because the database needs an update (the files in supabase/migrations). Please ask the website manager. The post was not saved."
           : "Something went wrong and the post was not saved. Please check your internet connection and press the button again.",
       );
     }
@@ -512,6 +606,12 @@ export function PostEditor({
           more groups if you like. Any picture type works, including iPhone
           photos.
         </p>
+        <p className="mt-2">
+          To change the order, hold the <span className="font-bold">⠿ handle</span> on
+          a picture and drag it. Tick <span className="font-bold">Poster</span> for
+          flyers, so they are always shown whole. A post with a video doesn’t
+          need pictures.
+        </p>
 
         {groups.length > 0 && (
           <ol className="mt-5 space-y-6">
@@ -527,23 +627,23 @@ export function PostEditor({
                 {g.pics.length > 0 ? (
                   <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {g.pics.map((p, i) => (
-                      <li key={p.key}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
-                        <img
-                          src={p.preview}
-                          alt={`Picture ${i + 1} of group ${index + 1}`}
-                          className="aspect-square w-full rounded-2xl bg-sky/10 object-cover"
-                        />
-                        <button
-                          type="button"
-                          className="btn btn-outline mt-2 min-h-11 w-full px-3 py-2 text-base"
-                          disabled={busy}
-                          onClick={() => removePic(g.key, p.key)}
-                          aria-label={`Remove picture ${i + 1} from group ${index + 1}`}
-                        >
-                          Remove
-                        </button>
-                      </li>
+                      <PicTile
+                        key={p.key}
+                        pic={p}
+                        groupKey={g.key}
+                        label={`picture ${i + 1} of group ${index + 1}`}
+                        index={i}
+                        canMove={g.pics.length > 1}
+                        isCover={p.key === coverPic?.key}
+                        showCover={totalPictures > 1}
+                        dragging={dragKey === p.key}
+                        busy={busy}
+                        onDragKey={setDragKey}
+                        onMove={(to) => movePic(g.key, p.key, to)}
+                        onCover={() => setAsCover(p.key)}
+                        onPoster={(poster) => setPoster(g.key, p.key, poster)}
+                        onRemove={() => removePic(g.key, p.key)}
+                      />
                     ))}
                   </ul>
                 ) : (
@@ -633,6 +733,61 @@ export function PostEditor({
           <p className="mt-3">
             This post has the most pictures allowed ({MAX_PICTURES}).
           </p>
+        )}
+
+        {coverPic && (
+          <div className="mt-8 rounded-3xl border-2 border-sky/40 p-4 sm:p-5">
+            <h3 className="text-xl">Cover picture</h3>
+            <p className="mt-1">
+              The cover is shown on the Updates and Home page cards and when
+              the post is shared.
+              {totalPictures > 1 && " To choose another one, press “Set as cover” under a picture."}
+            </p>
+            <p className="mt-4 font-bold">How the card will look:</p>
+            <div className="mt-2 max-w-sm">
+              <CoverPreview
+                src={coverPic.preview}
+                alt={`Cover: ${title.trim() || "this post"}`}
+                poster={coverPic.poster}
+                adjust={coverAdjust}
+                title={title}
+                eventDate={eventDate}
+                postedAt={post?.created_at}
+              />
+            </div>
+            {coverPic.poster ? (
+              <p className="mt-4">
+                This cover is a poster, so it is always shown whole and never
+                cut.
+              </p>
+            ) : (
+              <button
+                type="button"
+                className="btn mt-4 w-full sm:w-auto"
+                disabled={busy}
+                onClick={() => setAdjusting(true)}
+              >
+                Adjust cover
+              </button>
+            )}
+          </div>
+        )}
+        {adjusting && coverPic && !coverPic.poster && (
+          <CoverAdjuster
+            src={coverPic.preview}
+            width={coverPic.width}
+            height={coverPic.height}
+            initial={coverAdjust}
+            title={title}
+            eventDate={eventDate}
+            postedAt={post?.created_at}
+            onSave={(a) => {
+              setCoverKey(coverPic.key);
+              setAdjust(a);
+              setAdjusting(false);
+            }}
+            onClose={() => setAdjusting(false)}
+          />
         )}
       </div>
 
@@ -792,6 +947,145 @@ function VideoInput({
           Remove {name}
         </button>
       )}
+    </li>
+  );
+}
+
+/** Smaller buttons that fit a picture tile on a phone (inline, because .btn sets its own size). */
+const TILE_BUTTON = { minHeight: "2.75rem", padding: "0.5rem 0.75rem", fontSize: "1.0625rem" };
+
+function GripIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      {[6, 12, 18].flatMap((y) =>
+        [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.8" />),
+      )}
+    </svg>
+  );
+}
+
+/** One picture in the editor, with its cover, poster, move and remove controls. */
+function PicTile({
+  pic,
+  groupKey,
+  label,
+  index,
+  canMove,
+  isCover,
+  showCover,
+  dragging,
+  busy,
+  onDragKey,
+  onMove,
+  onCover,
+  onPoster,
+  onRemove,
+}: {
+  pic: Pic;
+  groupKey: string;
+  label: string;
+  index: number;
+  canMove: boolean;
+  isCover: boolean;
+  showCover: boolean;
+  dragging: boolean;
+  busy: boolean;
+  onDragKey: (key: string) => void;
+  onMove: (to: number) => void;
+  onCover: () => void;
+  onPoster: (poster: boolean) => void;
+  onRemove: () => void;
+}) {
+  const posterId = `poster-${pic.key}`;
+  return (
+    <li
+      data-pic={pic.key}
+      data-group={groupKey}
+      data-index={index}
+      className={`rounded-2xl ${dragging ? "opacity-60 ring-4 ring-sky" : ""}`}
+    >
+      <div className="relative">
+        {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
+        <img
+          src={pic.preview}
+          alt={label.replace(/^p/, "P")}
+          draggable={false}
+          className={`aspect-square w-full rounded-2xl bg-sky/10 ${
+            pic.poster ? "object-contain" : "object-cover object-[50%_30%]"
+          } ${isCover && showCover ? "ring-4 ring-sky" : ""}`}
+        />
+        <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1">
+          {isCover && showCover && (
+            <span className="rounded-full bg-sky px-3 py-1 text-[0.95rem] font-bold text-white shadow ring-2 ring-white">
+              Cover
+            </span>
+          )}
+          {pic.poster && (
+            <span className="rounded-full bg-white px-3 py-1 text-[0.95rem] font-bold text-sky-ink shadow ring-2 ring-sky">
+              Poster
+            </span>
+          )}
+        </div>
+        {canMove && (
+          <button
+            type="button"
+            disabled={busy}
+            aria-label={`Move ${label}. Drag it, or use the arrow keys.`}
+            className="absolute top-2 right-2 flex h-11 w-11 cursor-grab touch-none items-center justify-center rounded-full bg-white text-sky-ink shadow ring-2 ring-sky active:cursor-grabbing"
+            onPointerDown={(e) => {
+              // The editor follows the pointer from here until it is let go.
+              e.preventDefault();
+              onDragKey(pic.key);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft" || e.key === "ArrowUp") onMove(index - 1);
+              else if (e.key === "ArrowRight" || e.key === "ArrowDown") onMove(index + 1);
+              else return;
+              e.preventDefault();
+            }}
+          >
+            <GripIcon />
+          </button>
+        )}
+      </div>
+
+      {showCover && !isCover && (
+        <button
+          type="button"
+          className="btn mt-2 w-full"
+          style={TILE_BUTTON}
+          disabled={busy}
+          onClick={onCover}
+          aria-label={`Set ${label} as cover`}
+        >
+          Set as cover
+        </button>
+      )}
+      <label
+        htmlFor={posterId}
+        className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border-2 border-sky/40 px-3 py-2 font-bold"
+      >
+        <input
+          id={posterId}
+          type="checkbox"
+          checked={pic.poster}
+          disabled={busy}
+          onChange={(e) => onPoster(e.target.checked)}
+          className="h-5 w-5 shrink-0 accent-[var(--color-sky-ink)]"
+          aria-label={`Poster (flyer): ${label}`}
+        />
+        Poster
+      </label>
+      <button
+        type="button"
+        className="btn btn-outline mt-2 w-full"
+        style={TILE_BUTTON}
+        disabled={busy}
+        onClick={onRemove}
+        aria-label={`Remove ${label}`}
+      >
+        Remove
+      </button>
     </li>
   );
 }

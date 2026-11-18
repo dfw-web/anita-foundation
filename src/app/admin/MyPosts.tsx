@@ -7,10 +7,9 @@ import { imageUrl } from "@/lib/supabase-env";
 import {
   BUCKET,
   cardCover,
-  isMissingVideosColumn,
+  coverStyles,
   pictureCount,
-  POST_SELECT,
-  POST_SELECT_WITHOUT_VIDEOS,
+  selectPosts,
   tidyPost,
   type Post,
 } from "@/lib/types";
@@ -31,8 +30,7 @@ export function MyPosts({
   const load = useCallback(async () => {
     const run = (select: string) =>
       browserClient().from("posts").select(select).order("created_at", { ascending: false });
-    let { data, error } = await run(POST_SELECT);
-    if (isMissingVideosColumn(error)) ({ data, error } = await run(POST_SELECT_WITHOUT_VIDEOS));
+    const { data, error } = await selectPosts(run);
     if (error) {
       setError("We could not load your posts. Please refresh the page.");
       return;
@@ -123,7 +121,14 @@ export function MyPosts({
                   width={96}
                   height={96}
                   loading="lazy"
-                  className="h-24 w-24 shrink-0 rounded-2xl object-cover"
+                  className="h-24 w-24 shrink-0 rounded-2xl bg-sky/10 object-cover"
+                  style={
+                    cover.kind !== "image"
+                      ? undefined
+                      : cover.image.is_poster
+                        ? { objectFit: "contain" }
+                        : { objectPosition: coverStyles(cover.adjust).image.objectPosition }
+                  }
                 />
               )}
               <div className="min-w-0">
