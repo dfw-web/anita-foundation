@@ -22,9 +22,11 @@ function publicClient() {
 
 export async function getPublishedPosts(limit?: number): Promise<Post[]> {
   "use cache";
-  cacheLife("hours");
   cacheTag(POSTS_TAG);
-  if (!hasSupabase) return [];
+  if (!hasSupabase) {
+    cacheLife("hours");
+    return [];
+  }
 
   const run = (select: string) => {
     let query = publicClient()
@@ -41,17 +43,21 @@ export async function getPublishedPosts(limit?: number): Promise<Post[]> {
   if (isMissingVideosColumn(error)) ({ data, error } = await run(POST_SELECT_WITHOUT_VIDEOS));
   if (error) {
     console.error("Could not load posts:", error.message);
+    // Don't keep a failed load for hours (e.g. while Supabase is paused): try again soon.
+    cacheLife("minutes");
     return [];
   }
+  cacheLife("hours");
   return (data as unknown as Post[]).map(tidyPost);
 }
 
 export async function getPublishedPost(id: string): Promise<Post | null> {
   "use cache";
-  cacheLife("hours");
   cacheTag(POSTS_TAG);
-  if (!hasSupabase) return null;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  if (!hasSupabase || !/^[0-9a-f-]{36}$/i.test(id)) {
+    cacheLife("hours");
+    return null;
+  }
 
   const run = (select: string) =>
     publicClient().from("posts").select(select).eq("id", id).eq("published", true).maybeSingle();
@@ -60,7 +66,9 @@ export async function getPublishedPost(id: string): Promise<Post | null> {
   if (isMissingVideosColumn(error)) ({ data, error } = await run(POST_SELECT_WITHOUT_VIDEOS));
   if (error) {
     console.error("Could not load post:", error.message);
+    cacheLife("minutes");
     return null;
   }
+  cacheLife("hours");
   return data ? tidyPost(data as unknown as Post) : null;
 }
