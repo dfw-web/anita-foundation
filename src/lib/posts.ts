@@ -2,7 +2,13 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { cacheLife, cacheTag } from "next/cache";
 import { hasSupabase, SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase-env";
-import { POST_SELECT, tidyPost, type Post } from "./types";
+import {
+  isMissingVideosColumn,
+  POST_SELECT,
+  POST_SELECT_WITHOUT_VIDEOS,
+  tidyPost,
+  type Post,
+} from "./types";
 
 export const POSTS_TAG = "posts";
 
@@ -20,14 +26,19 @@ export async function getPublishedPosts(limit?: number): Promise<Post[]> {
   cacheTag(POSTS_TAG);
   if (!hasSupabase) return [];
 
-  let query = publicClient()
-    .from("posts")
-    .select(POST_SELECT)
-    .eq("published", true)
-    .order("created_at", { ascending: false });
-  if (limit) query = query.limit(limit);
+  const run = (select: string) => {
+    let query = publicClient()
+      .from("posts")
+      .select(select)
+      .eq("published", true)
+      .order("created_at", { ascending: false });
+    if (limit) query = query.limit(limit);
+    return query;
+  };
 
-  const { data, error } = await query;
+  let { data, error } = await run(POST_SELECT);
+  // Keep the site working if the videos migration has not been run yet.
+  if (isMissingVideosColumn(error)) ({ data, error } = await run(POST_SELECT_WITHOUT_VIDEOS));
   if (error) {
     console.error("Could not load posts:", error.message);
     return [];
@@ -42,12 +53,11 @@ export async function getPublishedPost(id: string): Promise<Post | null> {
   if (!hasSupabase) return null;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
 
-  const { data, error } = await publicClient()
-    .from("posts")
-    .select(POST_SELECT)
-    .eq("id", id)
-    .eq("published", true)
-    .maybeSingle();
+  const run = (select: string) =>
+    publicClient().from("posts").select(select).eq("id", id).eq("published", true).maybeSingle();
+
+  let { data, error } = await run(POST_SELECT);
+  if (isMissingVideosColumn(error)) ({ data, error } = await run(POST_SELECT_WITHOUT_VIDEOS));
   if (error) {
     console.error("Could not load post:", error.message);
     return null;

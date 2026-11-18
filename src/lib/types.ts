@@ -1,3 +1,7 @@
+import { tidyVideos, type PostVideo } from "./youtube";
+
+export type { PostVideo } from "./youtube";
+
 export type PostImage = {
   id: string;
   path: string;
@@ -24,15 +28,28 @@ export type Post = {
   published: boolean;
   created_at: string;
   groups: PostGroup[];
+  /** YouTube videos, in order; may be empty. */
+  videos: PostVideo[];
 };
 
 export const BUCKET = "post-images";
 
 /** Columns to fetch for a post, with its groups and their pictures. */
 export const POST_SELECT =
-  "id, title, about, event_date, published, created_at, groups:post_groups(id, caption, position, images:post_images(id, path, width, height, position))";
+  "id, title, about, event_date, published, created_at, videos, groups:post_groups(id, caption, position, images:post_images(id, path, width, height, position))";
 
-type RawPost = Omit<Post, "groups"> & { groups?: PostGroup[] | null };
+/** Same as POST_SELECT, for a database where the videos migration has not been run yet. */
+export const POST_SELECT_WITHOUT_VIDEOS = POST_SELECT.replace(" videos,", "");
+
+/** True when Supabase says the "videos" column does not exist (migration 004 not run). */
+export function isMissingVideosColumn(error: { code?: string; message?: string } | null) {
+  return Boolean(error && (error.code === "42703" || error.code === "PGRST204") && /videos/.test(error.message ?? ""));
+}
+
+type RawPost = Omit<Post, "groups" | "videos"> & {
+  groups?: PostGroup[] | null;
+  videos?: unknown;
+};
 
 /** Sorts groups and pictures into order and drops empty groups. */
 export function tidyPost(raw: RawPost): Post {
@@ -54,6 +71,7 @@ export function tidyPost(raw: RawPost): Post {
           .map((i) => ({ id: i.id, path: i.path, width: i.width, height: i.height, position: i.position })),
       }))
       .filter((g) => g.images.length > 0),
+    videos: tidyVideos(raw.videos),
   };
 }
 
@@ -66,4 +84,12 @@ export function coverOf(post: Post) {
 
 export function pictureCount(post: Post) {
   return post.groups.reduce((n, g) => n + g.images.length, 0);
+}
+
+/** Picture for a post's card: its first picture, or else its first video's thumbnail. */
+export function cardCover(post: Post) {
+  const cover = coverOf(post);
+  if (cover) return { kind: "image" as const, ...cover };
+  const video = post.videos[0];
+  return video ? { kind: "video" as const, video } : null;
 }

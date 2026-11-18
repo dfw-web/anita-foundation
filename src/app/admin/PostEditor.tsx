@@ -5,7 +5,8 @@ import { formalDate } from "@/lib/dates";
 import { ACCEPTED_PICTURES, resizeImage } from "@/lib/resize-image";
 import { browserClient } from "@/lib/supabase-browser";
 import { imageUrl } from "@/lib/supabase-env";
-import { BUCKET, type Post } from "@/lib/types";
+import { BUCKET, isMissingVideosColumn, type Post } from "@/lib/types";
+import { videoThumbnail, youTubeId } from "@/lib/youtube";
 import { refreshSite } from "./refresh";
 import { inputClass } from "./ui";
 
@@ -37,7 +38,31 @@ type Group = {
   pics: Pic[];
 };
 
+/** A video being edited: the link as typed, plus the words under it. */
+type VideoField = {
+  key: string;
+  link: string;
+  caption: string;
+};
+
 const MAX_PICTURES = 40;
+const MAX_VIDEOS = 20;
+const BAD_LINK =
+  "This doesn't look like a YouTube link. Please copy the link from YouTube and paste it again.";
+
+function emptyVideo(): VideoField {
+  return { key: crypto.randomUUID(), link: "", caption: "" };
+}
+
+function videosFromPost(post?: Post): VideoField[] {
+  const saved =
+    post?.videos.map((v) => ({
+      key: crypto.randomUUID(),
+      link: `https://www.youtube.com/watch?v=${v.id}`,
+      caption: v.caption,
+    })) ?? [];
+  return saved.length ? saved : [emptyVideo()];
+}
 const NEW_GROUP = "__new__";
 
 function groupsFromPost(post?: Post): Group[] {
@@ -73,6 +98,7 @@ export function PostEditor({
   const [about, setAbout] = useState(post?.about ?? "");
   const [eventDate, setEventDate] = useState(post?.event_date ?? "");
   const [groups, setGroups] = useState<Group[]>(() => groupsFromPost(post));
+  const [videos, setVideos] = useState<VideoField[]>(() => videosFromPost(post));
   const [preparing, setPreparing] = useState("");
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
@@ -188,6 +214,17 @@ export function PostEditor({
     );
   }
 
+  function setVideo(key: string, change: Partial<Omit<VideoField, "key">>) {
+    setVideos((prev) => prev.map((v) => (v.key === key ? { ...v, ...change } : v)));
+  }
+
+  function removeVideo(key: string) {
+    setVideos((prev) => {
+      const next = prev.filter((v) => v.key !== key);
+      return next.length ? next : [emptyVideo()];
+    });
+  }
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
@@ -203,9 +240,25 @@ export function PostEditor({
       );
       return;
     }
+    const badVideo = videos.findIndex((v) => v.link.trim() && !youTubeId(v.link));
+    if (badVideo >= 0) {
+      setError(videos.length > 1 ? `Video ${badVideo + 1}: ${BAD_LINK}` : BAD_LINK);
+      return;
+    }
+    const wordsNoLink = videos.findIndex((v) => !v.link.trim() && v.caption.trim());
+    if (wordsNoLink >= 0) {
+      setError(
+        `${videos.length > 1 ? `Video ${wordsNoLink + 1}` : "The video"} has words but no link. Paste a YouTube link or remove the words.`,
+      );
+      return;
+    }
+    const finalVideos = videos.flatMap((v) => {
+      const id = youTubeId(v.link);
+      return id ? [{ id, caption: v.caption.trim() }] : [];
+    });
     const finalGroups = groups.filter((g) => g.pics.length > 0);
-    if (finalGroups.length === 0) {
-      setError("Please add at least one picture.");
+    if (finalGroups.length === 0 && finalVideos.length === 0) {
+      setError("Please add at least one picture or video.");
       return;
     }
 
@@ -213,6 +266,9 @@ export function PostEditor({
       title: cleanTitle,
       about: about.trim(),
       event_date: formalDate(eventDate) ? eventDate : null,
+      // Only send videos when there are some (or some were removed), so posts
+      // without videos still save before the videos migration has been run.
+      ...(finalVideos.length || post?.videos.length ? { videos: finalVideos } : {}),
     };
 
     const supabase = browserClient();
@@ -360,6 +416,7 @@ export function PostEditor({
       );
     } catch (err) {
       console.error(err);
+      const needsMigration = isMissingVideosColumn(err as { code?: string; message?: string });
       // Tidy up so nothing half-made is left behind.
       if (createdId) {
         if (uploaded.length) await supabase.storage.from(BUCKET).remove(uploaded);
@@ -369,7 +426,9 @@ export function PostEditor({
       }
       setProgress("");
       setError(
-        "Something went wrong and the post was not saved. Please check your internet connection and press the button again.",
+        needsMigration
+          ? "Videos can't be saved yet because the database needs an update (supabase/migrations/004_post_videos.sql). Please ask the website manager. The post was not saved."
+          : "Something went wrong and the post was not saved. Please check your internet connection and press the button again.",
       );
     }
   }
@@ -577,6 +636,41 @@ export function PostEditor({
         )}
       </div>
 
+      <div>
+        <p className="text-lg font-bold">YouTube videos</p>
+        <p className="mt-1">
+          Open the video on YouTube, press “Share”, then “Copy link”, and paste
+          it here. You can leave this empty. A post can have pictures, videos,
+          or both.
+        </p>
+
+        <ol className="mt-5 space-y-6">
+          {videos.map((v, index) => (
+            <VideoInput
+              key={v.key}
+              video={v}
+              number={index + 1}
+              many={videos.length > 1}
+              busy={busy}
+              onChange={(change) => setVideo(v.key, change)}
+              onRemove={() => removeVideo(v.key)}
+            />
+          ))}
+        </ol>
+
+        <button
+          type="button"
+          className="btn btn-outline mt-5 w-full"
+          disabled={busy || videos.length >= MAX_VIDEOS}
+          onClick={() => setVideos((prev) => [...prev, emptyVideo()])}
+        >
+          Add another video
+        </button>
+        {videos.length >= MAX_VIDEOS && (
+          <p className="mt-3">This post has the most videos allowed ({MAX_VIDEOS}).</p>
+        )}
+      </div>
+
       {error && (
         <p role="alert" className="rounded-2xl border-2 border-sky-ink p-4 text-lg font-bold">
           {error}
@@ -604,5 +698,100 @@ export function PostEditor({
         )}
       </div>
     </form>
+  );
+}
+
+function VideoInput({
+  video,
+  number,
+  many,
+  busy,
+  onChange,
+  onRemove,
+}: {
+  video: VideoField;
+  number: number;
+  many: boolean;
+  busy: boolean;
+  onChange: (change: Partial<Omit<VideoField, "key">>) => void;
+  onRemove: () => void;
+}) {
+  const id = youTubeId(video.link);
+  const invalid = Boolean(video.link.trim()) && !id;
+  // YouTube sends back a tiny grey picture (120 wide) when a video doesn't exist.
+  const [missingFor, setMissingFor] = useState<string | null>(null);
+  const linkId = `video-link-${video.key}`;
+  const hintId = `video-hint-${video.key}`;
+  const name = many ? `video ${number}` : "video";
+
+  return (
+    <li className="rounded-3xl border-2 border-sky/40 p-4 sm:p-5">
+      <label htmlFor={linkId} className="block text-lg font-bold">
+        {many ? `Video ${number}: YouTube video link` : "YouTube video link"}
+      </label>
+      <input
+        id={linkId}
+        type="text"
+        inputMode="url"
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        placeholder="https://youtu.be/…"
+        value={video.link}
+        onChange={(e) => onChange({ link: e.target.value })}
+        aria-invalid={invalid || undefined}
+        aria-describedby={hintId}
+        className={inputClass}
+      />
+      <div id={hintId} aria-live="polite">
+        {invalid && <p className="mt-2 font-bold">{BAD_LINK}</p>}
+        {id && missingFor === id && (
+          <p className="mt-2 font-bold">
+            We could not find this video on YouTube. Please check that the link
+            is right and the video is public or unlisted.
+          </p>
+        )}
+      </div>
+
+      {id && (
+        <div className="mt-4 sm:max-w-sm">
+          {/* eslint-disable-next-line @next/next/no-img-element -- small staff-only preview */}
+          <img
+            key={id}
+            src={videoThumbnail(id)}
+            alt={`Preview of ${name}`}
+            width={480}
+            height={360}
+            className="aspect-video w-full rounded-2xl bg-sky/10 object-cover"
+            onLoad={(e) => setMissingFor(e.currentTarget.naturalWidth <= 120 ? id : null)}
+            onError={() => setMissingFor(id)}
+          />
+          <p className="mt-2 text-[0.95rem]">Check this is the right video.</p>
+        </div>
+      )}
+
+      <label htmlFor={`video-caption-${video.key}`} className="mt-5 block text-lg font-bold">
+        Words under this video
+      </label>
+      <textarea
+        id={`video-caption-${video.key}`}
+        value={video.caption}
+        rows={2}
+        maxLength={2000}
+        onChange={(e) => onChange({ caption: e.target.value })}
+        className={inputClass}
+      />
+
+      {(many || video.link || video.caption) && (
+        <button
+          type="button"
+          className="btn btn-outline mt-4 w-full sm:w-auto"
+          disabled={busy}
+          onClick={onRemove}
+        >
+          Remove {name}
+        </button>
+      )}
+    </li>
   );
 }

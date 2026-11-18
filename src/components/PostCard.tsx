@@ -2,15 +2,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { formalDate, formalDateFromTimestamp } from "@/lib/dates";
 import { imageUrl } from "@/lib/supabase-env";
-import { coverOf, type Post } from "@/lib/types";
-import { CalendarIcon } from "./Icons";
+import { cardCover, type Post } from "@/lib/types";
+import { videoThumbnail } from "@/lib/youtube";
+import { CalendarIcon, PlayIcon } from "./Icons";
 
 export function PostCard({ post }: { post: Post }) {
-  const cover = coverOf(post);
+  const cover = cardCover(post);
   const eventDate = formalDate(post.event_date);
   return (
     <article className="card group flex h-full flex-col rounded-3xl border-2 border-sky/30 bg-white">
-      {cover && (
+      {cover?.kind === "image" && (
         <div className="photo-frame aspect-[4/3] rounded-t-[1.35rem]">
           <Image
             src={imageUrl(cover.image.path)}
@@ -20,6 +21,27 @@ export function PostCard({ post }: { post: Post }) {
             className="photo object-contain"
             loading="lazy"
           />
+        </div>
+      )}
+      {cover?.kind === "video" && (
+        <div className="photo-frame aspect-[4/3] rounded-t-[1.35rem]">
+          {/* YouTube thumbnails are 4:3 with black bands; this box crops the bands off. */}
+          <div className="absolute top-1/2 left-1/2 aspect-[4/3] h-[133.4%] -translate-x-1/2 -translate-y-1/2">
+            {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail */}
+            <img
+              src={videoThumbnail(cover.video.id)}
+              alt={cover.video.caption || post.title}
+              width={480}
+              height={360}
+              loading="lazy"
+              decoding="async"
+              className="photo h-full w-full object-cover"
+            />
+          </div>
+          <span className="absolute bottom-3 left-3 flex h-11 w-11 items-center justify-center rounded-full bg-sky text-white shadow-md ring-2 ring-white">
+            <PlayIcon size={20} className="translate-x-px" />
+          </span>
+          <span className="sr-only">(video)</span>
         </div>
       )}
       <div className="flex flex-1 flex-col p-6">

@@ -7,7 +7,9 @@ import { CalendarIcon } from "@/components/Icons";
 import { formalDate, formalDateFromTimestamp } from "@/lib/dates";
 import { getPublishedPost } from "@/lib/posts";
 import { imageUrl } from "@/lib/supabase-env";
-import { coverOf, type PostGroup } from "@/lib/types";
+import { VideoPlayer } from "@/components/VideoPlayer";
+import { coverOf, type PostGroup, type PostVideo } from "@/lib/types";
+import { videoThumbnail } from "@/lib/youtube";
 
 export async function generateMetadata(
   props: PageProps<"/updates/[id]">,
@@ -16,9 +18,10 @@ export async function generateMetadata(
   const post = await getPublishedPost(id);
   if (!post) return { title: "Update not found", robots: { index: false } };
   const cover = coverOf(post);
+  const video = post.videos[0];
   return {
     title: post.title,
-    description: (post.about || cover?.caption || post.title).slice(0, 160),
+    description: (post.about || cover?.caption || video?.caption || post.title).slice(0, 160),
     alternates: { canonical: `/updates/${post.id}` },
     openGraph: cover
       ? {
@@ -30,7 +33,9 @@ export async function generateMetadata(
             },
           ],
         }
-      : undefined,
+      : video
+        ? { images: [{ url: videoThumbnail(video.id), width: 480, height: 360 }] }
+        : undefined,
   };
 }
 
@@ -72,16 +77,49 @@ async function UpdateContent({ params }: { params: Promise<{ id: string }> }) {
       </p>
 
       <div className="mt-10 space-y-14">
+        {post.videos.map((video, v) => (
+          <Video
+            key={`${video.id}-${v}`}
+            video={video}
+            title={
+              post.videos.length > 1
+                ? `${post.title} (video ${v + 1} of ${post.videos.length})`
+                : post.title
+            }
+            first={v === 0}
+          />
+        ))}
         {post.groups.map((group, g) => (
           <PictureGroup
             key={group.id}
             group={group}
             title={post.title}
-            first={g === 0}
+            first={g === 0 && post.videos.length === 0}
           />
         ))}
       </div>
     </article>
+  );
+}
+
+function Video({
+  video,
+  title,
+  first,
+}: {
+  video: PostVideo;
+  title: string;
+  first: boolean;
+}) {
+  return (
+    <figure className={first ? undefined : "reveal"}>
+      <VideoPlayer id={video.id} title={title} />
+      {video.caption && (
+        <figcaption className="mt-4 whitespace-pre-line text-lg">
+          {video.caption}
+        </figcaption>
+      )}
+    </figure>
   );
 }
 

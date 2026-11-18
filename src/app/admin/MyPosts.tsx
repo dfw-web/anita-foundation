@@ -4,7 +4,17 @@ import { useCallback, useEffect, useState } from "react";
 import { formalDate, formalDateFromTimestamp } from "@/lib/dates";
 import { browserClient } from "@/lib/supabase-browser";
 import { imageUrl } from "@/lib/supabase-env";
-import { BUCKET, coverOf, pictureCount, POST_SELECT, tidyPost, type Post } from "@/lib/types";
+import {
+  BUCKET,
+  cardCover,
+  isMissingVideosColumn,
+  pictureCount,
+  POST_SELECT,
+  POST_SELECT_WITHOUT_VIDEOS,
+  tidyPost,
+  type Post,
+} from "@/lib/types";
+import { videoThumbnail } from "@/lib/youtube";
 import { refreshSite } from "./refresh";
 
 export function MyPosts({
@@ -19,10 +29,10 @@ export function MyPosts({
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await browserClient()
-      .from("posts")
-      .select(POST_SELECT)
-      .order("created_at", { ascending: false });
+    const run = (select: string) =>
+      browserClient().from("posts").select(select).order("created_at", { ascending: false });
+    let { data, error } = await run(POST_SELECT);
+    if (isMissingVideosColumn(error)) ({ data, error } = await run(POST_SELECT_WITHOUT_VIDEOS));
     if (error) {
       setError("We could not load your posts. Please refresh the page.");
       return;
@@ -93,8 +103,9 @@ export function MyPosts({
   return (
     <ul className="space-y-5">
       {posts.map((post) => {
-        const cover = coverOf(post);
+        const cover = cardCover(post);
         const count = pictureCount(post);
+        const videoCount = post.videos.length;
         const busy = busyId === post.id;
         return (
           <li key={post.id} className="rounded-3xl border-2 border-sky/40 p-5">
@@ -103,8 +114,12 @@ export function MyPosts({
                 // Small staff-only thumbnail: a plain img keeps the dashboard light.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={imageUrl(cover.image.path)}
-                  alt={cover.caption || post.title}
+                  src={
+                    cover.kind === "image"
+                      ? imageUrl(cover.image.path)
+                      : videoThumbnail(cover.video.id)
+                  }
+                  alt={(cover.kind === "image" ? cover.caption : cover.video.caption) || post.title}
                   width={96}
                   height={96}
                   loading="lazy"
@@ -120,6 +135,7 @@ export function MyPosts({
                   Posted {formalDateFromTimestamp(post.created_at)}
                   {" · "}
                   {count} {count === 1 ? "picture" : "pictures"}
+                  {videoCount > 0 && ` · ${videoCount} ${videoCount === 1 ? "video" : "videos"}`}
                 </p>
                 <p className="mt-1 font-bold">
                   {post.published ? "On the website" : "Hidden (not published)"}

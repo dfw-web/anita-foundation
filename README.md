@@ -21,7 +21,9 @@ npm run dev                  # http://localhost:3000
 2. When it is ready, open **SQL Editor > New query**, paste the whole of
    `supabase/schema.sql` and click **Run**. This creates the `staff`, `posts`
    and `post_images` tables, turns on Row Level Security with the policies,
-   and creates the public `post-images` storage bucket.
+   and creates the public `post-images` storage bucket. Then run each file in
+   `supabase/migrations/` that is not part of `schema.sql` yet, in number
+   order (currently `004_post_videos.sql`, which adds YouTube videos).
 3. Turn off public sign-up: **Authentication > Sign In / Providers**, then
    turn off **Allow new users to sign up**. Keep **Email** enabled.
 4. Create the first staff login: **Authentication > Users > Add user >
@@ -83,7 +85,11 @@ npm run dev                  # http://localhost:3000
    - **Add more pictures (new group)** starts another group with its own words.
    - **Remove** under a picture takes it out; **Move group up / down**
      changes the order; **Remove group** takes out the whole group.
-9. Press **Publish**, and keep the page open until you see that the post is
+9. **YouTube videos** (optional): on YouTube press **Share > Copy link** and
+   paste the link into **YouTube video link**. A small preview appears so you
+   can check it is the right video. Write any words to go under it. Press
+   **Add another video** for more. A post can have pictures, videos, or both.
+10. Press **Publish**, and keep the page open until you see that the post is
    on the website.
 
 To change, hide or remove a post, press **My Posts**:
