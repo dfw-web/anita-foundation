@@ -452,7 +452,12 @@ h4 {
 }
 html.apf-on .apf-intro {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* Full "large" viewport, plus the area under Safari's floating bottom bar. */
+  height: calc(100vh + env(safe-area-inset-bottom, 0px));
+  height: calc(100lvh + env(safe-area-inset-bottom, 0px));
   z-index: 2147483000;
   display: flex;
   align-items: center;
@@ -463,6 +468,17 @@ html.apf-on .apf-intro {
 }
 html.apf-rv {
   background: #2b9cd8;
+}
+/* While the intro shows: page hidden (nothing peeks through) and no scrolling.
+   Only applies when the head script ran, and it removes .apf-on after 10s at
+   the latest; the 10s animation below is a second safety net. */
+html.apf-on,
+html.apf-on body {
+  overflow: hidden;
+}
+html.apf-on:not(.apf-out) body > :not(.apf-intro) {
+  visibility: hidden;
+  animation: apf-unhide 0s 10s forwards;
 }
 .apf-box {
   display: flex;
@@ -554,21 +570,14 @@ html.apf-rv {
   display: inline-block;
   animation: apf-letter 260ms calc(750ms + var(--i) * 30ms) ease-out both;
 }
-.apf-skip {
-  position: absolute;
-  right: 16px;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  padding: 8px 14px;
-  border-radius: 999px;
-  color: #1675b5;
-  font-weight: 700;
-  font-size: 0.9375rem;
-  animation: apf-fade 300ms 400ms both;
-}
 .apf-disc {
   display: none;
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(100vh + env(safe-area-inset-bottom, 0px));
+  height: calc(100lvh + env(safe-area-inset-bottom, 0px));
   background: #2b9cd8;
 }
 html.apf-rm .apf-intro * {
@@ -615,6 +624,11 @@ html.apf-rm .apf-intro * {
   }
 }
 
+@keyframes apf-unhide {
+  to {
+    visibility: visible;
+  }
+}
 @keyframes apf-gone {
   to {
     opacity: 0;

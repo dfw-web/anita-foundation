@@ -43,6 +43,8 @@ export const viewport: Viewport = {
   themeColor: "#2B9CD8",
   width: "device-width",
   initialScale: 1,
+  // Lets the loading screen reach under Safari's floating bottom toolbar.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
