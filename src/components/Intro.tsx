@@ -3,8 +3,9 @@ import { SITE_NAME } from "@/lib/site";
 
 /*
   Loading animation (styles: "Intro and page loader" in globals.css).
-  - <IntroHeadScript> runs before first paint. Only on the first page load of a
-    visit (sessionStorage) does it add .apf-on to <html>, which shows <Intro>.
+  - <IntroHeadScript> runs before first paint on every full page load (first
+    visit and reloads) and adds .apf-on to <html>, which shows <Intro>.
+    Moving between pages with the site's links doesn't reload, so no intro.
     Without JavaScript the intro never shows, so content is never hidden.
   - <Intro> plays the full sequence and leaves once the page has loaded
     (at least ~1.6s). A tap or key press skips it.
@@ -15,7 +16,7 @@ const LOGO = "/images/apf-logo-intro.webp";
 /** Heartbeat (ECG) line; the keyframes in globals.css follow these points. */
 const ECG = "M0 28L64 28L74 22L84 28L98 28L104 33L112 6L120 42L126 28L142 28L156 19L170 28L240 28";
 
-const HEAD = `try{var d=document.documentElement;if(!sessionStorage.getItem("apf-intro")){sessionStorage.setItem("apf-intro","1");d.classList.add("apf-on");if(matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("apf-rm");new Image().src="${LOGO}"}}catch(e){}`;
+const HEAD = `try{var d=document.documentElement;d.classList.add("apf-on");if(matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("apf-rm");new Image().src="${LOGO}"}catch(e){}`;
 
 const RUN = `(function(){var d=document.documentElement,o=document.getElementById("apf-intro");if(!o||!d.classList.contains("apf-on"))return;
 var rm=d.classList.contains("apf-rm"),t0=Date.now(),busy=0,lg=o.querySelector(".apf-logo");
