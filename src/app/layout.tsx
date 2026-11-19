@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Montserrat, Open_Sans } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { Intro, IntroHeadScript } from "@/components/Intro";
 import { MotionInit } from "@/components/MotionInit";
 import { SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
 import "./globals.css";
@@ -49,8 +50,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en-GB"
       className={`${montserrat.variable} ${openSans.variable} antialiased`}
+      // The intro script adds classes to <html> before React loads.
+      suppressHydrationWarning
     >
+      <head>
+        <IntroHeadScript />
+      </head>
       <body className="relative flex min-h-screen flex-col">
+        <Intro />
         <div
           id="top-sentinel"
           aria-hidden="true"

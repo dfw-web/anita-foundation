@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageLoader } from "@/components/Intro";
 import { CalendarIcon } from "@/components/Icons";
 import { formalDate, formalDateFromTimestamp } from "@/lib/dates";
 import { getPublishedPost } from "@/lib/posts";
@@ -41,9 +42,7 @@ export async function generateMetadata(
 
 export default function UpdatePage(props: PageProps<"/updates/[id]">) {
   return (
-    <Suspense
-      fallback={<div className="mx-auto min-h-[60vh] max-w-3xl px-4 py-12" />}
-    >
+    <Suspense fallback={<PageLoader />}>
       <UpdateContent params={props.params} />
     </Suspense>
   );

@@ -443,3 +443,215 @@ h4 {
     transform: none !important;
   }
 }
+
+/* ---------- Intro and page loader (src/components/Intro.tsx) ----------
+   Only opacity, transform, clip-path and stroke-dashoffset are animated.
+   Base styles are the finished state; animations fill backwards from it. */
+.apf-intro {
+  display: none;
+}
+html.apf-on .apf-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  /* Safety net: never cover the page for more than 10s. */
+  animation: apf-gone 0s 10s forwards;
+}
+html.apf-rv {
+  background: #2b9cd8;
+}
+.apf-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 16px;
+}
+.apf-stage {
+  position: relative;
+  width: 152px;
+  height: 152px;
+}
+.apf-ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.apf-ring circle {
+  fill: none;
+  stroke: #2b9cd8;
+  stroke-width: 2;
+  stroke-dasharray: 100;
+  animation: apf-ring 600ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.apf-logo {
+  position: absolute;
+  inset: 16px;
+  width: 120px;
+  height: 120px;
+  opacity: 0;
+}
+.apf-logo.in,
+.apf-rm .apf-logo {
+  opacity: 1;
+  animation: apf-logo 400ms ease-out both;
+}
+.apf-ecg {
+  width: 200px;
+  height: auto;
+  margin-top: 20px;
+  overflow: visible;
+}
+.apf-ecg path {
+  fill: none;
+  stroke: #2b9cd8;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.apf-ecg-draw {
+  stroke-dasharray: 308.7;
+  animation: apf-draw 700ms 650ms linear both;
+}
+.apf-ecg-base {
+  opacity: 0.45;
+}
+.apf-ecg path.apf-ecg-beat {
+  stroke: #1675b5;
+  stroke-width: 3.5;
+  stroke-dasharray: 28 600;
+  stroke-dashoffset: 28;
+  animation: apf-beat 1.2s 1650ms linear infinite backwards;
+}
+.apf-tip {
+  fill: #2b9cd8;
+  opacity: 0;
+}
+.apf-glow {
+  opacity: 0.25;
+}
+.apf-tip-draw {
+  animation:
+    apf-tip 700ms 650ms linear both,
+    apf-tipfade 700ms 650ms linear both;
+}
+.apf-tip-beat {
+  fill: #1675b5;
+  animation: apf-beat-tip 1.2s 1650ms linear infinite backwards;
+}
+.apf-name {
+  margin-top: 14px;
+  color: #1675b5;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  text-align: center;
+}
+.apf-name span {
+  display: inline-block;
+  animation: apf-letter 260ms calc(750ms + var(--i) * 30ms) ease-out both;
+}
+.apf-skip {
+  position: absolute;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: #1675b5;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  animation: apf-fade 300ms 400ms both;
+}
+.apf-disc {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #2b9cd8;
+}
+html.apf-rm .apf-intro * {
+  animation: none !important;
+}
+
+.apf-loader {
+  display: flex;
+  min-height: 60vh;
+  align-items: center;
+  justify-content: center;
+  /* Fast pages never show it: it only fades in after 300ms. */
+  animation: apf-fade 300ms 300ms both;
+}
+.apf-loader-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.apf-loader-logo {
+  display: block;
+  width: 72px;
+  height: 72px;
+  padding: 3px;
+  border: 2px solid #2b9cd8;
+  border-radius: 50%;
+}
+.apf-loader-logo img {
+  width: 100%;
+  height: 100%;
+}
+.apf-loader .apf-ecg {
+  width: 150px;
+  margin-top: 14px;
+}
+.apf-loader .apf-ecg-beat,
+.apf-loader .apf-tip-beat {
+  animation-delay: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .apf-loader,
+  .apf-loader * {
+    animation: none !important;
+  }
+}
+
+@keyframes apf-gone {
+  to {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+@keyframes apf-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes apf-ring {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes apf-logo {
+  from {
+    opacity: 0;
+    clip-path: circle(0% at 50% 50%);
+    transform: scale(1.06);
+  }
+  to {
+    clip-path: circle(50% at 50% 50%);
+  }
+}
+@keyframes apf-letter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes apf-tipfade {
+  0%, to { opacity: 0; }
+  2%, 96% { opacity: 1; }
+}
+@keyframes apf-draw{0%{stroke-dashoffset:308.7}26.7%{stroke-dashoffset:244.7}30.8%{stroke-dashoffset:233}35%{stroke-dashoffset:221.4}40.8%{stroke-dashoffset:207.4}43.3%{stroke-dashoffset:199.6}46.7%{stroke-dashoffset:171.4}50%{stroke-dashoffset:134.5}52.5%{stroke-dashoffset:119.3}59.2%{stroke-dashoffset:103.3}65%{stroke-dashoffset:86.6}70.8%{stroke-dashoffset:70}100%{stroke-dashoffset:0}}
+@keyframes apf-tip{0%{transform:translate(0,28px)}26.7%{transform:translate(64px,28px)}30.8%{transform:translate(74px,22px)}35%{transform:translate(84px,28px)}40.8%{transform:translate(98px,28px)}43.3%{transform:translate(104px,33px)}46.7%{transform:translate(112px,6px)}50%{transform:translate(120px,42px)}52.5%{transform:translate(126px,28px)}59.2%{transform:translate(142px,28px)}65%{transform:translate(156px,19px)}70.8%{transform:translate(170px,28px)}100%{transform:translate(240px,28px)}}
+@keyframes apf-beat{0%{stroke-dashoffset:28}16.7%{stroke-dashoffset:-36}19.3%{stroke-dashoffset:-47.7}21.9%{stroke-dashoffset:-59.3}25.6%{stroke-dashoffset:-73.3}27.2%{stroke-dashoffset:-81.1}29.3%{stroke-dashoffset:-109.3}31.3%{stroke-dashoffset:-146.2}32.9%{stroke-dashoffset:-161.4}37.1%{stroke-dashoffset:-177.4}40.7%{stroke-dashoffset:-194}44.4%{stroke-dashoffset:-210.7}62.7%{stroke-dashoffset:-280.7}70%,to{stroke-dashoffset:-308.7}}
+@keyframes apf-beat-tip{0%{transform:translate(0,28px);opacity:0}2%{opacity:1}16.7%{transform:translate(64px,28px)}19.3%{transform:translate(74px,22px)}21.9%{transform:translate(84px,28px)}25.6%{transform:translate(98px,28px)}27.2%{transform:translate(104px,33px)}29.3%{transform:translate(112px,6px)}31.3%{transform:translate(120px,42px)}32.9%{transform:translate(126px,28px)}37.1%{transform:translate(142px,28px)}40.7%{transform:translate(156px,19px)}44.4%{transform:translate(170px,28px)}62.7%{transform:translate(240px,28px);opacity:1}70%,to{transform:translate(240px,28px);opacity:0}}
