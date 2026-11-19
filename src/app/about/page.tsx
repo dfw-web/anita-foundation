@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import type { CSSProperties } from "react";
 import { Organogram } from "@/components/Organogram";
 import { ScriptureQuote } from "@/components/ScriptureQuote";
 import { PageHero, Section } from "@/components/Section";
 import { CORE_VALUES, MISSION, PILLARS_INTRO, VISION, WHO_WE_ARE } from "@/lib/content";
+import aboutPhoto from "../../../public/images/about-us.webp";
 
 export const metadata: Metadata = {
   title: "About Us",
@@ -18,7 +20,19 @@ export default function AboutPage() {
       <PageHero title="About Us" />
 
       <Section title="Who we are" id="who-we-are">
-        <p className="max-w-3xl text-lg">{WHO_WE_ARE}</p>
+        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+          <p className="text-lg">{WHO_WE_ARE}</p>
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl">
+            <Image
+              src={aboutPhoto}
+              alt="Anita Puzenyui Foundation team visiting children in Makurdi"
+              fill
+              sizes="(min-width: 1152px) 552px, (min-width: 1024px) 48vw, 100vw"
+              className="object-cover object-[50%_30%]"
+              placeholder="blur"
+            />
+          </div>
+        </div>
       </Section>
 
       <Section sky>
