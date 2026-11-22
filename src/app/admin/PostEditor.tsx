@@ -7,8 +7,11 @@ import { browserClient } from "@/lib/supabase-browser";
 import { imageUrl } from "@/lib/supabase-env";
 import { BUCKET, isMissingColumn, type CoverAdjust, type Post } from "@/lib/types";
 import { videoThumbnail, youTubeId } from "@/lib/youtube";
+import { TrashIcon } from "@/components/Icons";
 import { refreshSite } from "./refresh";
+import { ConfirmDelete } from "./ConfirmDelete";
 import { CoverAdjuster, CoverPreview } from "./CoverAdjuster";
+import { DELETE_FAILED_MESSAGE, DELETED_MESSAGE, deletePosts } from "./deletePosts";
 import { inputClass } from "./ui";
 
 /** A picture being edited. `key` is also its database id (new ones get it when saved). */
@@ -132,7 +135,20 @@ export function PostEditor({
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const addTarget = useRef<string>(NEW_GROUP);
-  const busy = Boolean(preparing || progress);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const busy = Boolean(preparing || progress || deleting);
+
+  async function deleteThisPost() {
+    if (!post) return;
+    setDeleting(true);
+    setError("");
+    const { ok } = await deletePosts([post]);
+    setDeleting(false);
+    setConfirmingDelete(false);
+    if (ok) onDone(DELETED_MESSAGE);
+    else setError(DELETE_FAILED_MESSAGE);
+  }
   const totalPictures = groups.reduce((n, g) => n + g.pics.length, 0);
   const full = totalPictures >= MAX_PICTURES;
   const allPics = groups.flatMap((g) => g.pics);
@@ -852,6 +868,28 @@ export function PostEditor({
           </button>
         )}
       </div>
+
+      {post && (
+        <div className="border-t-2 border-sky/40 pt-8">
+          <button
+            type="button"
+            className="btn btn-danger w-full sm:w-auto"
+            disabled={busy}
+            onClick={() => setConfirmingDelete(true)}
+          >
+            <TrashIcon size={22} />
+            Delete post
+          </button>
+        </div>
+      )}
+      {post && confirmingDelete && (
+        <ConfirmDelete
+          titles={[post.title]}
+          busy={deleting}
+          onConfirm={deleteThisPost}
+          onCancel={() => setConfirmingDelete(false)}
+        />
+      )}
     </form>
   );
 }

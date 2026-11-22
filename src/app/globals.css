@@ -5,6 +5,8 @@
   - sky (#2B9CD8): buttons, headings, icons, section backgrounds, header, footer
   - sky-ink (#1675B5): small body text on white (4.9:1 contrast)
   - white (#FFFFFF): page backgrounds and text on sky blue
+  - danger (#C62828): only for Delete buttons in the staff dashboard
+    (white text on it is 5.6:1)
   White text on #2B9CD8 is 3.1:1, which only meets WCAG for large text, so
   every piece of text on a sky background is bold and at least 19px
   (the .on-sky rule below enforces this).
@@ -13,6 +15,8 @@
   --color-sky: #2b9cd8;
   --color-sky-ink: #1675b5;
   --color-white: #ffffff;
+  --color-danger: #c62828;
+  --color-danger-ink: #8e1b1b;
   --font-heading: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-open-sans), ui-sans-serif, system-ui, sans-serif;
 }
@@ -136,6 +140,16 @@ h4 {
 }
 .btn-outline:hover:not(:disabled)::before {
   opacity: 0.14;
+}
+
+/* Red button for deleting (staff dashboard only) */
+.btn-danger {
+  background: var(--color-danger);
+  color: var(--color-white);
+  border-color: var(--color-danger);
+}
+.btn-danger::before {
+  background: var(--color-danger-ink);
 }
 
 /* White button for use on sky blue backgrounds */
