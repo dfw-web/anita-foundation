@@ -12,6 +12,7 @@ import { WaveTop } from "./Decor";
 import { Logo } from "./Logo";
 
 const CREDIT_URL = "https://www.nexloftdigital.com.ng";
+const CREDIT_EMAIL = "hello@nexloftdigital.com.ng";
 const creditLink = "underline-offset-2 hover:underline";
 
 export function Footer() {
@@ -61,20 +62,32 @@ export function Footer() {
     {/* Web designer's credit: a quiet white strip under the sky blue footer.
         Kept outside .on-sky so it stays small, in sky-ink (4.9:1 on white). */}
     <div className="bg-white px-4 py-2.5 text-center text-[0.75rem] leading-snug text-sky-ink">
-      <p className="sm:hidden">
-        <a href={CREDIT_URL} target="_blank" rel="noopener" className={creditLink}>
-          Built by Nexloft Digital →
-        </a>
-      </p>
-      <p className="hidden sm:block">
-        Designed &amp; built by{" "}
-        <a href={CREDIT_URL} target="_blank" rel="noopener" className={creditLink}>
-          Nexloft Digital
-        </a>
-        {" · "}Want a website like this for your organisation?{" "}
-        <a href={CREDIT_URL} target="_blank" rel="noopener" className={creditLink}>
-          Let&rsquo;s talk →
-        </a>
+      <p>
+        {/* Phones: two centred lines (designer / contact). Wider screens: one line. */}
+        <span className="block sm:inline">
+          Designed &amp; built by{" "}
+          <a href={CREDIT_URL} target="_blank" rel="noopener" className={creditLink}>
+            Nexloft Digital
+          </a>
+        </span>
+        <span className="hidden sm:inline">
+          {" · "}Want a website like this?{" "}
+          <a href={CREDIT_URL} target="_blank" rel="noopener" className={creditLink}>
+            Let&rsquo;s talk →
+          </a>{" "}
+        </span>
+        <span className="block sm:inline">
+          <a href={CREDIT_URL} target="_blank" rel="noopener" className={`${creditLink} whitespace-nowrap`}>
+            www.nexloftdigital.com.ng
+          </a>
+          {/* Very narrow phones: the email gets its own line, without the dot. */}
+          <span className="max-[359px]:hidden">{" · "}</span>
+          <span className="max-[359px]:block">
+            <a href={`mailto:${CREDIT_EMAIL}`} className={`${creditLink} whitespace-nowrap`}>
+              {CREDIT_EMAIL}
+            </a>
+          </span>
+        </span>
       </p>
     </div>
     </>
