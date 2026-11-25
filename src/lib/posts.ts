@@ -6,6 +6,15 @@ import { selectPosts, tidyPost, type Post } from "./types";
 
 export const POSTS_TAG = "posts";
 
+/**
+ * How long the public pages may show cached posts. Kept short on purpose:
+ * the dashboard clears the cache straight away, but changes made any other
+ * way (e.g. directly in Supabase) must also show up quickly, so the list
+ * never links to a post that no longer exists (or hides a new one).
+ * At most ~1 minute old with steady traffic, never more than 5 minutes.
+ */
+const POSTS_CACHE = { stale: 30, revalidate: 60, expire: 300 };
+
 // Reads as the public (anon) role, so Row Level Security only returns
 // published posts, whatever this code asks for.
 function publicClient() {
@@ -40,7 +49,7 @@ export async function getPublishedPosts(limit?: number): Promise<Post[]> {
     cacheLife("minutes");
     return [];
   }
-  cacheLife("hours");
+  cacheLife(POSTS_CACHE);
   return (data as unknown as Post[]).map(tidyPost);
 }
 
@@ -61,6 +70,6 @@ export async function getPublishedPost(id: string): Promise<Post | null> {
     cacheLife("minutes");
     return null;
   }
-  cacheLife("hours");
+  cacheLife(POSTS_CACHE);
   return data ? tidyPost(data as unknown as Post) : null;
 }
